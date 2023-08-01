@@ -1,0 +1,105 @@
+use std::collections::HashMap;
+
+use actix_session::Session;
+use actix_web::web;
+use actix_web::{get, post, web::Data, HttpResponse, Responder};
+use serde::Deserialize;
+
+use crate::actors::AppState;
+
+use crate::actors::usuario::{
+    Criar as UsuarioCriar, Listar as UsuarioListar, UsuarioConfiguracaoListar,
+    UsuarioConfiguracaoSalvar,
+};
+
+#[derive(Deserialize)]
+struct InfoNovo {
+    nome: String,
+    login: String,
+    senha: String,
+}
+
+#[derive(Deserialize)]
+struct InfoSalvarConfiguracao {
+    chave: String,
+    valor: String,
+}
+
+#[post("/usuario")]
+async fn criar(info: web::Json<InfoNovo>, state: Data<AppState>) -> impl Responder {
+    let db = state.as_ref().db.clone();
+
+    let nome = info.nome.clone();
+    let login = info.login.clone();
+    let senha = info.senha.clone();
+
+    match db.send(UsuarioCriar { nome, login, senha }).await {
+        Ok(Ok(usuario)) => HttpResponse::Ok().json(usuario),
+        Ok(Err(error)) => match error {
+            crate::services::usuario::ErroCriar::NomeDeUsuarioEmUso => {
+                HttpResponse::BadRequest().json("Esse nome de usuário já está em uso")
+            }
+            crate::services::usuario::ErroCriar::OutroErro(error) => {
+                HttpResponse::InternalServerError().json(format!("{}", error))
+            }
+        },
+        Err(_) => HttpResponse::InternalServerError().json("Something went wrong"),
+    }
+}
+
+#[get("/usuarios")]
+async fn listar(state: Data<AppState>) -> impl Responder {
+    let db = state.as_ref().db.clone();
+
+    match db.send(UsuarioListar {}).await {
+        Ok(Ok(usuarios)) => HttpResponse::Ok().json(usuarios),
+        _ => HttpResponse::InternalServerError().json("Something went wrong"),
+    }
+}
+
+#[post("/usuario/configuracao")]
+async fn salvar_configuracao(
+    info: web::Json<InfoSalvarConfiguracao>,
+    session: Session,
+    state: Data<AppState>,
+) -> impl Responder {
+    let db = state.as_ref().db.clone();
+
+    let chave = info.chave.clone();
+    let valor = info.valor.clone();
+
+    match db
+        .send(UsuarioConfiguracaoSalvar {
+            usuario_id: session.get::<i32>("usuario_id").unwrap().unwrap(),
+            chave,
+            valor,
+        })
+        .await
+    {
+        Ok(Ok(configuracao)) => HttpResponse::Ok().json(configuracao),
+        _ => HttpResponse::InternalServerError().json("Something went wrong"),
+    }
+}
+
+#[get("/usuario/configuracoes")]
+async fn listar_configuracoes(session: Session, state: Data<AppState>) -> impl Responder {
+    let db = state.as_ref().db.clone();
+
+    match db
+        .send(UsuarioConfiguracaoListar {
+            usuario_id: session.get::<i32>("usuario_id").unwrap().unwrap(),
+        })
+        .await
+    {
+        Ok(Ok(configuracoes)) => {
+            let mut dict_chave_valor: HashMap<String, String> = HashMap::new();
+
+            for configuracao in configuracoes {
+                dict_chave_valor.insert(configuracao.chave, configuracao.valor);
+            }
+
+            HttpResponse::Ok().json(dict_chave_valor)
+        }
+        _ => HttpResponse::InternalServerError().json("Something went wrong"),
+    }
+}

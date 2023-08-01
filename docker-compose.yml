@@ -1,0 +1,44 @@
+version: '3'
+
+services:
+  postgres:
+    image: postgres:15.1
+    container_name: agro-postgres-container
+    volumes:
+      - agro-postgres-volume:/var/lib/postgresql/data
+    restart: always
+    environment:
+      - POSTGRES_PASSWORD=postgres
+    networks:
+      - agro-network
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7.0.12
+    container_name: agro-redis-container
+    restart: always
+    networks:
+      - agro-network
+    ports:
+      - "6379:6379"
+
+  api:
+    build:
+      context: ./
+    container_name: agro-api-container
+    restart: always
+    command: sh -c "diesel setup && diesel migration run && agro-finance-api"
+    networks:
+      - agro-network
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+      - redis
+
+volumes:
+  agro-postgres-volume:
+
+networks:
+  agro-network:

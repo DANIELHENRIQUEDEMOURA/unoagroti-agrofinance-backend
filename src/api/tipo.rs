@@ -1,0 +1,89 @@
+use actix_web::web;
+use actix_web::{get, post, put, web::Data, HttpResponse, Responder};
+use serde::Deserialize;
+
+use crate::actors::AppState;
+
+use crate::actors::tipo::Atualizar as TipoAtualizar;
+use crate::actors::tipo::Criar as TipoCriar;
+use crate::actors::tipo::Listar as TipoListar;
+use crate::actors::tipo::Pegar as TipoPegar;
+
+#[derive(Deserialize)]
+struct InfoNovo {
+    tipo: String,
+    nome: String,
+    chave: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct InfoPegar {
+    id: i32,
+}
+
+#[derive(Deserialize)]
+struct InfoAtualizar {
+    id: i32,
+    tipo: String,
+    nome: String,
+    chave: Option<String>,
+}
+
+#[post("/tipo")]
+async fn criar(info: web::Json<InfoNovo>, state: Data<AppState>) -> impl Responder {
+    let db = state.as_ref().db.clone();
+
+    let tipo = info.tipo.clone();
+    let nome = info.nome.clone();
+    let chave = info.chave.clone();
+
+    match db.send(TipoCriar { tipo, nome, chave }).await {
+        Ok(Ok(tipo)) => HttpResponse::Ok().json(tipo),
+        Ok(Err(error)) => HttpResponse::BadRequest().json(format!("{}", error)),
+        Err(_) => HttpResponse::InternalServerError().json("Something went wrong"),
+    }
+}
+
+#[get("/tipo/{id}")]
+async fn pegar(path: web::Path<InfoPegar>, state: Data<AppState>) -> impl Responder {
+    let db = state.as_ref().db.clone();
+
+    match db.send(TipoPegar { id: path.id }).await {
+        Ok(Ok(tipo)) => HttpResponse::Ok().json(tipo),
+        Ok(Err(error)) => HttpResponse::BadRequest().json(format!("{}", error)),
+        _ => HttpResponse::InternalServerError().json("Something went wrong"),
+    }
+}
+
+#[put("/tipo")]
+async fn atualizar(info: web::Json<InfoAtualizar>, state: Data<AppState>) -> impl Responder {
+    let db = state.as_ref().db.clone();
+
+    let tipo = info.tipo.clone();
+    let nome = info.nome.clone();
+    let chave = info.chave.clone();
+
+    match db
+        .send(TipoAtualizar {
+            id: info.id,
+            tipo,
+            nome,
+            chave,
+        })
+        .await
+    {
+        Ok(Ok(tipo)) => HttpResponse::Ok().json(tipo),
+        Ok(Err(error)) => HttpResponse::BadRequest().json(format!("{}", error)),
+        Err(_) => HttpResponse::InternalServerError().json("Something went wrong"),
+    }
+}
+
+#[get("/tipos")]
+async fn listar(state: Data<AppState>) -> impl Responder {
+    let db = state.as_ref().db.clone();
+
+    match db.send(TipoListar {}).await {
+        Ok(Ok(tipos)) => HttpResponse::Ok().json(tipos),
+        _ => HttpResponse::InternalServerError().json("Something went wrong"),
+    }
+}

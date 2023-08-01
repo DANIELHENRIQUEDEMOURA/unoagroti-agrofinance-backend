@@ -1,0 +1,31 @@
+use crate::db::schema::tipos;
+use diesel::{Insertable, Queryable};
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Queryable, Serialize, Deserialize)]
+#[diesel(table_name = tipos)]
+pub struct Tipo {
+    pub id: i32,
+    pub tipo: String,
+    pub nome: String,
+    pub chave: Option<String>,
+    pub deletado_as: Option<chrono::NaiveDateTime>,
+}
+
+#[derive(Debug, Clone, Insertable, Serialize, Deserialize)]
+#[diesel(table_name = tipos)]
+pub struct NovoTipo<'a> {
+    pub tipo: &'a str,
+    pub nome: &'a str,
+    pub chave: Option<&'a str>,
+}
+
+#[derive(Debug, Clone, Insertable, Serialize, Deserialize)]
+#[diesel(table_name = tipos)]
+pub struct AtualizarTipo<'a> {
+    pub id: i32,
+    pub tipo: &'a str,
+    pub nome: &'a str,
+    pub chave: Option<&'a str>,
+    pub deletado_as: Option<chrono::NaiveDateTime>,
+}

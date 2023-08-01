@@ -1,0 +1,99 @@
+use crate::models::pessoa::NovaPessoa;
+use crate::models::usuario::{NovoUsuario, Usuario};
+use crate::models::usuario_configuracao::{NovaUsuarioConfiguracao, UsuarioConfiguracao};
+use crate::services::usuario::ErroCriar;
+use actix::{Handler, Message};
+use diesel::prelude::*;
+
+use super::db::DbActor;
+
+#[derive(Message)]
+#[rtype(result = "Result<Usuario, ErroCriar>")]
+pub struct Criar {
+    pub nome: String,
+    pub login: String,
+    pub senha: String,
+}
+
+#[derive(Message)]
+#[rtype(result = "QueryResult<Vec<Usuario>>")]
+pub struct Listar {}
+
+#[derive(Message)]
+#[rtype(result = "QueryResult<UsuarioConfiguracao>")]
+pub struct UsuarioConfiguracaoSalvar {
+    pub usuario_id: i32,
+    pub chave: String,
+    pub valor: String,
+}
+
+#[derive(Message)]
+#[rtype(result = "QueryResult<Vec<UsuarioConfiguracao>>")]
+pub struct UsuarioConfiguracaoListar {
+    pub usuario_id: i32,
+}
+
+impl Handler<Criar> for DbActor {
+    type Result = Result<Usuario, ErroCriar>;
+
+    fn handle(&mut self, info: Criar, _: &mut Self::Context) -> Self::Result {
+        let mut conn = self.0.get().expect("Unable to get a connection");
+
+        conn.transaction(|mut t| {
+            let pessoa = crate::services::pessoa::criar(
+                &mut t,
+                NovaPessoa {
+                    nome: info.nome,
+                    data_nascimento: None,
+                },
+            );
+
+            match pessoa {
+                Ok(pessoa) => crate::services::usuario::criar(
+                    &mut t,
+                    NovoUsuario {
+                        pessoa_id: pessoa.id,
+                        login: info.login,
+                        senha: crate::services::usuario::hash_senha(info.senha),
+                        ultima_mundaca_senha: chrono::offset::Utc::now().naive_utc(),
+                    },
+                ),
+                Err(_) => todo!(),
+            }
+        })
+    }
+}
+
+impl Handler<Listar> for DbActor {
+    type Result = QueryResult<Vec<Usuario>>;
+
+    fn handle(&mut self, _: Listar, _: &mut Self::Context) -> Self::Result {
+        let mut conn = self.0.get().expect("Unable to get a connection");
+        crate::services::usuario::listar(&mut conn)
+    }
+}
+
+impl Handler<UsuarioConfiguracaoSalvar> for DbActor {
+    type Result = QueryResult<UsuarioConfiguracao>;
+
+    fn handle(&mut self, info: UsuarioConfiguracaoSalvar, _: &mut Self::Context) -> Self::Result {
+        let mut conn = self.0.get().expect("Unable to get a connection");
+        return crate::services::usuario_configuracao::salvar(
+            &mut conn,
+            NovaUsuarioConfiguracao {
+                usuario_id: info.usuario_id,
+                chave: info.chave,
+                valor: info.valor,
+            },
+        );
+    }
+}
+
+impl Handler<UsuarioConfiguracaoListar> for DbActor {
+    type Result = QueryResult<Vec<UsuarioConfiguracao>>;
+
+    fn handle(&mut self, info: UsuarioConfiguracaoListar, _: &mut Self::Context) -> Self::Result {
+        let mut conn = self.0.get().expect("Unable to get a connection");
+        crate::services::usuario_configuracao::listar(&mut conn, info.usuario_id)
+    }
+}
