@@ -9,19 +9,11 @@ services:
     restart: always
     environment:
       - POSTGRES_PASSWORD=postgres
-    networks:
-      - agro-network
-    ports:
-      - "127.0.0.1:5432:5432"
 
   redis:
     image: redis:7.0.12
     container_name: agro-redis-container
     restart: always
-    networks:
-      - agro-network
-    ports:
-      - "127.0.0.1:6379:6379"
 
   api:
     build:
@@ -33,16 +25,15 @@ services:
       DATABASE_URL: ${DATABASE_URL}
       REDIS_CONNECTION_STRING: ${REDIS_CONNECTION_STRING}
       REGIS_SECRET_KEY: ${REGIS_SECRET_KEY}
-    networks:
-      - agro-network
-    ports:
-      - "127.0.0.1:8080:8080"
     depends_on:
       - postgres
       - redis
 
 volumes:
   agro-postgres-volume:
+    external: true
 
 networks:
-  agro-network:
+  default:
+    name: agro-network
+    external: true
