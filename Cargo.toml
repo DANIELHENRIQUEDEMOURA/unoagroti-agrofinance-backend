@@ -17,3 +17,4 @@ dotenv = "0.15.0"  # Work with env vars
 bcrypt = "0.14.0"  # Save passwords
 futures = "0.3.28"  # Middleware do actix
 bigdecimal = { version = "0.3.1", features = ["serde"] }  # Numeric do postgres
+cpf_cnpj = "0.2.1"

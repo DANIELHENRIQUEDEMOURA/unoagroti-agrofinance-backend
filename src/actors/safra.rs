@@ -75,7 +75,7 @@ impl Handler<Criar> for DbActor {
                         data_colheita: info.data_colheita,
                     },
                 ),
-                Err(_) => todo!(),
+                Err(err) => Err(err),
             }
         })
     }

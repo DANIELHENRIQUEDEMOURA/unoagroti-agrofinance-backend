@@ -34,17 +34,7 @@ pub fn atualizar(
         .set((
             dsl::codigo.eq(banco.codigo),
             dsl::nome.eq(banco.nome),
-            dsl::deletado_as.eq(banco.deletado_as),
         ))
-        .get_result::<Banco>(conn)
-}
-
-pub fn deletar(
-    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
-    id: i32,
-) -> QueryResult<Banco> {
-    diesel::delete(dsl::bancos)
-        .filter(dsl::id.eq(id))
         .get_result::<Banco>(conn)
 }
 

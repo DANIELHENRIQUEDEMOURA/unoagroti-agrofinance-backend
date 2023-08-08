@@ -41,15 +41,6 @@ pub fn atualizar(
         .get_result::<Agencia>(conn)
 }
 
-pub fn deletar(
-    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
-    id: i32,
-) -> QueryResult<Agencia> {
-    diesel::delete(dsl::agencias)
-        .filter(dsl::id.eq(id))
-        .get_result::<Agencia>(conn)
-}
-
 pub fn listar(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
     banco_id: i32,

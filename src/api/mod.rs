@@ -3,7 +3,7 @@ pub mod autenticacao;
 pub mod banco;
 pub mod centro_custo;
 pub mod conta;
-pub mod duplicata;
+pub mod contas_a_pagar;
 pub mod operacao;
 pub mod produto;
 pub mod safra;

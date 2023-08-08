@@ -48,6 +48,15 @@ pub fn deletar(
         .get_result::<Moeda>(conn)
 }
 
+pub fn pegar_pela_sigla(
+    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+    sigla: String,
+) -> QueryResult<Moeda> {
+    dsl::moedas
+        .filter(dsl::sigla.eq(sigla))
+        .get_result::<Moeda>(conn)
+}
+
 pub fn listar(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
 ) -> QueryResult<Vec<Moeda>> {

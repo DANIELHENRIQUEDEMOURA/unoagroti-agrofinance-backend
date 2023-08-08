@@ -14,7 +14,6 @@ diesel::table! {
         id -> Int4,
         codigo -> Int4,
         nome -> Varchar,
-        deletado_as -> Nullable<Timestamp>,
     }
 }
 
@@ -107,6 +106,7 @@ diesel::table! {
     duplicata_detalhe_hists (id) {
         id -> Int4,
         duplicata_detalhe_id -> Int4,
+        caixa_id -> Int4,
         usuario_id -> Int4,
         valor_pago -> Numeric,
         valor_multa -> Numeric,
@@ -479,6 +479,7 @@ diesel::joinable!(depreciacao_itens -> patrimonio_itens (patrimonio_item_id));
 diesel::joinable!(depreciacao_patrimonio_hists -> depreciacao_patrimonios (depreciacao_patrimonio_id));
 diesel::joinable!(depreciacao_patrimonio_hists -> entidades (entidade_id));
 diesel::joinable!(depreciacao_patrimonios -> patrimonio_subgrupos (patrimonio_subgrupo_id));
+diesel::joinable!(duplicata_detalhe_hists -> caixas (caixa_id));
 diesel::joinable!(duplicata_detalhe_hists -> duplicata_detalhes (duplicata_detalhe_id));
 diesel::joinable!(duplicata_detalhe_hists -> usuarios (usuario_id));
 diesel::joinable!(duplicata_detalhes -> duplicatas (duplicata_id));

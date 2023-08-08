@@ -35,6 +35,7 @@ pub fn atualizar(
         .filter(dsl::id.eq(duplicata_detalhe_hist.id))
         .set((
             dsl::duplicata_detalhe_id.eq(duplicata_detalhe_hist.duplicata_detalhe_id),
+            dsl::caixa_id.eq(duplicata_detalhe_hist.caixa_id),
             dsl::usuario_id.eq(duplicata_detalhe_hist.usuario_id),
             dsl::valor_pago.eq(duplicata_detalhe_hist.valor_pago),
             dsl::valor_multa.eq(duplicata_detalhe_hist.valor_multa),

@@ -1,19 +1,27 @@
 use std::collections::HashMap;
 
 use actix_session::Session;
-use actix_web::web;
+use actix_web::{web, put};
 use actix_web::{get, post, web::Data, HttpResponse, Responder};
 use serde::Deserialize;
 
 use crate::actors::AppState;
 
 use crate::actors::usuario::{
-    Criar as UsuarioCriar, Listar as UsuarioListar, UsuarioConfiguracaoListar,
+    Criar as UsuarioCriar, Listar as UsuarioListar, UsuarioConfiguracaoListar, Atualizar as UsuarioAtualizar,
     UsuarioConfiguracaoSalvar,
 };
 
 #[derive(Deserialize)]
 struct InfoNovo {
+    nome: String,
+    login: String,
+    senha: String,
+}
+
+#[derive(Deserialize)]
+struct InfoAtualizar {
+    id: i32,
     nome: String,
     login: String,
     senha: String,
@@ -36,10 +44,32 @@ async fn criar(info: web::Json<InfoNovo>, state: Data<AppState>) -> impl Respond
     match db.send(UsuarioCriar { nome, login, senha }).await {
         Ok(Ok(usuario)) => HttpResponse::Ok().json(usuario),
         Ok(Err(error)) => match error {
-            crate::services::usuario::ErroCriar::NomeDeUsuarioEmUso => {
+            crate::services::usuario::ErroSalvar::NomeDeUsuarioEmUso => {
                 HttpResponse::BadRequest().json("Esse nome de usuário já está em uso")
             }
-            crate::services::usuario::ErroCriar::OutroErro(error) => {
+            crate::services::usuario::ErroSalvar::OutroErro(error) => {
+                HttpResponse::InternalServerError().json(format!("{}", error))
+            }
+        },
+        Err(_) => HttpResponse::InternalServerError().json("Something went wrong"),
+    }
+}
+
+#[put("/usuario")]
+async fn atualizar(info: web::Json<InfoAtualizar>, state: Data<AppState>) -> impl Responder {
+    let db = state.as_ref().db.clone();
+
+    let nome = info.nome.clone();
+    let login = info.login.clone();
+    let senha = info.senha.clone();
+
+    match db.send(UsuarioAtualizar { id: info.id, nome, login, senha }).await {
+        Ok(Ok(usuario)) => HttpResponse::Ok().json(usuario),
+        Ok(Err(error)) => match error {
+            crate::services::usuario::ErroSalvar::NomeDeUsuarioEmUso => {
+                HttpResponse::BadRequest().json("Esse nome de usuário já está em uso")
+            }
+            crate::services::usuario::ErroSalvar::OutroErro(error) => {
                 HttpResponse::InternalServerError().json(format!("{}", error))
             }
         },

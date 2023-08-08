@@ -8,7 +8,6 @@ pub struct Banco {
     pub id: i32,
     pub codigo: i32,
     pub nome: String,
-    pub deletado_as: Option<chrono::NaiveDateTime>,
 }
 
 #[derive(Debug, Clone, Insertable, Serialize, Deserialize)]

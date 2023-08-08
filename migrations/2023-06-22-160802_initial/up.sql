@@ -183,8 +183,7 @@ create table contas (
 create table bancos (
     id serial not null primary key,
     codigo integer not null unique,
-    nome varchar(50) not null,
-    deletado_as timestamp without time zone
+    nome varchar(50) not null
 );
 insert into bancos (codigo, nome) values
 (001, 'Banco do Brasil'),
@@ -268,6 +267,7 @@ create trigger set_criado_as before insert on duplicata_detalhes for each row ex
 create table duplicata_detalhe_hists (
     id serial not null primary key,
     duplicata_detalhe_id integer not null references duplicata_detalhes(id),
+    caixa_id integer not null references caixas(id),
     usuario_id integer not null references usuarios(id),
     valor_pago numeric(10, 2) not null,
     valor_multa numeric(5, 2) not null,
