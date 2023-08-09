@@ -4,6 +4,7 @@ pub mod banco;
 pub mod centro_custo;
 pub mod conta;
 pub mod contas_a_pagar;
+pub mod entidade;
 pub mod operacao;
 pub mod produto;
 pub mod safra;

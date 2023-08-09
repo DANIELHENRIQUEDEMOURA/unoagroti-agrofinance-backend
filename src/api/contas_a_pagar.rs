@@ -20,7 +20,7 @@ struct InfoNovaUmaParcela {
 }
 
 #[post("/contas_a_pagar")]
-async fn criar_contas_a_pagar(
+async fn criar(
     session: Session,
     info: web::Json<InfoNovaUmaParcela>,
     state: Data<AppState>,
