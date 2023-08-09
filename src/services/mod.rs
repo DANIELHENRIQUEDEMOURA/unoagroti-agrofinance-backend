@@ -34,3 +34,7 @@ pub mod tipo;
 pub mod usuario;
 pub mod usuario_configuracao;
 pub mod usuario_entidade;
+
+pub fn current_timestamp() -> chrono::NaiveDateTime {
+    chrono::Utc::now().naive_utc()
+}

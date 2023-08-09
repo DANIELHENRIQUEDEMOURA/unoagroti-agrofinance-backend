@@ -13,6 +13,8 @@ use crate::{
     models::usuario::{NovoUsuario, Usuario},
 };
 
+use super::current_timestamp;
+
 pub enum ErroSalvar {
     NomeDeUsuarioEmUso,
     OutroErro(DieselError),
@@ -96,6 +98,16 @@ pub fn deletar(
 ) -> QueryResult<Usuario> {
     diesel::delete(dsl::usuarios)
         .filter(dsl::id.eq(id))
+        .get_result::<Usuario>(conn)
+}
+
+pub fn inativar(
+    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+    id: i32,
+) -> QueryResult<Usuario> {
+    diesel::update(dsl::usuarios)
+        .filter(dsl::id.eq(id))
+        .set((dsl::deletado_as.eq(current_timestamp()),))
         .get_result::<Usuario>(conn)
 }
 

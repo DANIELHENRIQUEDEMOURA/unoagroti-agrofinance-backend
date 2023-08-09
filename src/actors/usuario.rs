@@ -16,12 +16,24 @@ pub struct Criar {
 }
 
 #[derive(Message)]
+#[rtype(result = "QueryResult<Usuario>")]
+pub struct Pegar {
+    pub id: i32,
+}
+
+#[derive(Message)]
 #[rtype(result = "Result<Usuario, ErroSalvar>")]
 pub struct Atualizar {
     pub id: i32,
     pub nome: String,
     pub login: String,
     pub senha: String,
+}
+
+#[derive(Message)]
+#[rtype(result = "QueryResult<Usuario>")]
+pub struct Inativar {
+    pub id: i32,
 }
 
 #[derive(Message)]
@@ -73,6 +85,15 @@ impl Handler<Criar> for DbActor {
     }
 }
 
+impl Handler<Pegar> for DbActor {
+    type Result = QueryResult<Usuario>;
+
+    fn handle(&mut self, info: Pegar, _: &mut Self::Context) -> Self::Result {
+        let mut conn = self.0.get().expect("Unable to get a connection");
+        crate::services::usuario::pegar(&mut conn, info.id)
+    }
+}
+
 impl Handler<Atualizar> for DbActor {
     type Result = Result<Usuario, ErroSalvar>;
 
@@ -101,6 +122,15 @@ impl Handler<Atualizar> for DbActor {
                 Err(err) => Err(ErroSalvar::OutroErro(err)),
             }
         })
+    }
+}
+
+impl Handler<Inativar> for DbActor {
+    type Result = QueryResult<Usuario>;
+
+    fn handle(&mut self, info: Inativar, _: &mut Self::Context) -> Self::Result {
+        let mut conn = self.0.get().expect("Unable to get a connection");
+        crate::services::usuario::inativar(&mut conn, info.id)
     }
 }
 

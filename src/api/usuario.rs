@@ -1,14 +1,15 @@
 use std::collections::HashMap;
 
 use actix_session::Session;
-use actix_web::{web, put};
+use actix_web::{delete, put, web};
 use actix_web::{get, post, web::Data, HttpResponse, Responder};
 use serde::Deserialize;
 
 use crate::actors::AppState;
 
 use crate::actors::usuario::{
-    Criar as UsuarioCriar, Listar as UsuarioListar, UsuarioConfiguracaoListar, Atualizar as UsuarioAtualizar,
+    Atualizar as UsuarioAtualizar, Criar as UsuarioCriar, Inativar as UsuarioInativar,
+    Listar as UsuarioListar, Pegar as UsuarioPegar, UsuarioConfiguracaoListar,
     UsuarioConfiguracaoSalvar,
 };
 
@@ -55,6 +56,16 @@ async fn criar(info: web::Json<InfoNovo>, state: Data<AppState>) -> impl Respond
     }
 }
 
+#[get("/usuario/{id}")]
+async fn pegar(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
+    let db = state.as_ref().db.clone();
+
+    match db.send(UsuarioPegar { id: *id }).await {
+        Ok(Ok(usuario)) => HttpResponse::Ok().json(usuario),
+        _ => HttpResponse::InternalServerError().json("Something went wrong"),
+    }
+}
+
 #[put("/usuario")]
 async fn atualizar(info: web::Json<InfoAtualizar>, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
@@ -63,7 +74,15 @@ async fn atualizar(info: web::Json<InfoAtualizar>, state: Data<AppState>) -> imp
     let login = info.login.clone();
     let senha = info.senha.clone();
 
-    match db.send(UsuarioAtualizar { id: info.id, nome, login, senha }).await {
+    match db
+        .send(UsuarioAtualizar {
+            id: info.id,
+            nome,
+            login,
+            senha,
+        })
+        .await
+    {
         Ok(Ok(usuario)) => HttpResponse::Ok().json(usuario),
         Ok(Err(error)) => match error {
             crate::services::usuario::ErroSalvar::NomeDeUsuarioEmUso => {
@@ -74,6 +93,16 @@ async fn atualizar(info: web::Json<InfoAtualizar>, state: Data<AppState>) -> imp
             }
         },
         Err(_) => HttpResponse::InternalServerError().json("Something went wrong"),
+    }
+}
+
+#[delete("/usuario/{id}")]
+async fn inativar(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
+    let db = state.as_ref().db.clone();
+
+    match db.send(UsuarioInativar { id: *id }).await {
+        Ok(Ok(usuario)) => HttpResponse::Ok().json(usuario),
+        _ => HttpResponse::InternalServerError().json("Something went wrong"),
     }
 }
 
