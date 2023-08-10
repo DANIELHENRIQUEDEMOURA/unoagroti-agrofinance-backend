@@ -11,6 +11,7 @@ struct InfoNova {
     nome: String,
 }
 
+// ResType: Conta
 #[post("/conta")]
 async fn criar(
     session: Session,
@@ -31,6 +32,7 @@ async fn criar(
     }
 }
 
+// ResType: Vec<Conta>
 #[get("/contas")]
 async fn listar(session: Session, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();

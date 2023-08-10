@@ -29,6 +29,7 @@ struct InfoAtualizar {
     chave: Option<String>,
 }
 
+// ResType: Tipo
 #[post("/tipo")]
 async fn criar(info: web::Json<InfoNovo>, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
@@ -44,6 +45,7 @@ async fn criar(info: web::Json<InfoNovo>, state: Data<AppState>) -> impl Respond
     }
 }
 
+// ResType: Tipo
 #[get("/tipo/{id}")]
 async fn pegar(path: web::Path<InfoPegar>, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
@@ -55,6 +57,7 @@ async fn pegar(path: web::Path<InfoPegar>, state: Data<AppState>) -> impl Respon
     }
 }
 
+// ResType: Tipo
 #[put("/tipo")]
 async fn atualizar(info: web::Json<InfoAtualizar>, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
@@ -78,6 +81,7 @@ async fn atualizar(info: web::Json<InfoAtualizar>, state: Data<AppState>) -> imp
     }
 }
 
+// ResType: Vec<Tipo>
 #[get("/tipos")]
 async fn listar(state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();

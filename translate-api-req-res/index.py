@@ -2,31 +2,40 @@ import re
 import os
 
 
+caminho_base_arquivos_model_rust = './src/models/'
 caminho_base_arquivos_api_rust = './src/api/'
 caminho_base_arquivos_api_ts = '../agro-finance-front/agro-frontend-react-ts/src/lib/request/'
 # caminho_base_arquivos_api_ts = './translate-api-req-res/'
 
+arquivos_model = os.listdir(caminho_base_arquivos_model_rust)
 arquivos_api = os.listdir(caminho_base_arquivos_api_rust)
 # arquivos_api = ['agencia.rs']
+
 map_tipos = {
     'i32': 'number',
     'String': 'string',
     'bigdecimal::BigDecimal': 'number',
     'chrono::NaiveDate': 'Date',
-
-    'Option<i32>': 'Option<i32>',
-    'Option<bool>': 'Option<bool>',
-    'Option<chrono::NaiveDate>': 'Option<chrono::NaiveDate>',
-    'Option<String>': 'Option<String>'
+    'bool': 'bool',
+    'i16': 'number',
+    'chrono::NaiveDateTime': 'string'
 }
 
-def monta_struct(conteudo: str):
+def monta_struct(conteudo: str, remover_pub = False):
     nome = conteudo[:conteudo.find('\n')].replace('struct ', '').replace(' {', '')
     campos = {}
 
     list_campos = conteudo[conteudo.find('\n'):].replace(' ', '').replace(',', '').replace('}', '').split()
     for campo in list_campos:
         n, t = campo.split(':', 1)
+
+        if remover_pub:
+            n = n[3:]
+        
+        if t.startswith('Option<'):
+            n += '?'
+            t = t[len('Option<'):-1]
+
         campos[n] = map_tipos[t]
 
     return nome, campos
@@ -36,10 +45,12 @@ def monta_route(structs: dict, conteudo: str):
     rota = {
         'url': None,
         'tipo': None,
-        'fn': None
+        'fn': None,
+        'res_type': None
     }
-    url_e_tipo_req = conteudo[:conteudo.find('\n')]
+    url_e_tipo_req = conteudo.split('\n')[1]
 
+    rota['res_type'] =  conteudo[len('// ResType: '):conteudo.find('\n')]
     rota['url'] = url_e_tipo_req[url_e_tipo_req.find('("')+2:-3]
     rota['tipo'] = url_e_tipo_req[2:url_e_tipo_req.find('("')]
 
@@ -66,20 +77,21 @@ def monta_route(structs: dict, conteudo: str):
                 tipo_parametro = {nome_parametro: tipo_parametro}
 
             forma_envio_parametro = 'body' if parametro.find('web::Path') == -1 else 'route'
-            
+
             rota['params'][forma_envio_parametro] = tipo_parametro
 
     return rota
 
 
-def monta_arquivo(rotas):
+def monta_arquivo(nome_arquivo, rotas, structs: dict):
     request_functions = []
     exports = []
 
     arquivo_final = ''
 
     for rota in rotas:
-        nome_funcao = rota['url'].split('/')[1] + '_' + rota['fn']
+        nome_funcao = nome_arquivo + '_' + rota['fn']
+        tipo_param_req_res = nome_funcao.replace("_", " ").title().replace(" ", "")
         funcao = 'const ' + nome_funcao + ' = ('
 
         exports.append(nome_funcao)
@@ -96,33 +108,69 @@ def monta_arquivo(rotas):
 
             if 'body' in rota['params']:
                 campos = []
-                tipo_param_body = nome_funcao.replace("_", " ").title().replace(" ", "") + 'Req'
 
-                arquivo_final += 'export type ' + tipo_param_body + ' = { '
+                arquivo_final += 'export type ' + tipo_param_req_res + 'Req = { '
 
                 for parametro_body_nome, parametro_body_tipo in rota['params']['body'].items():
                     campos.append(f'{parametro_body_nome}: {parametro_body_tipo}')
 
                 arquivo_final += ', '.join(campos)
-                arquivo_final += ' }\n\n'
+                arquivo_final += ' }\n'
 
-                parametros.append('body: ' + tipo_param_body)
+                parametros.append('body: ' + tipo_param_req_res + 'Req')
 
             funcao += ', '.join(parametros)
 
-        funcao += ') => ' + funcao_request + '(`' + rota['url'].replace('{', '${') + '`'
+        res_type = rota['res_type']
+
+        lista = ''
+        if rota['res_type'].startswith('Vec<'):
+            lista = '[]'
+            res_type = res_type[4:-1]
+
+        if type(structs[res_type]) == str:
+            data_res = structs[res_type]
+        else:
+            campos = []
+            for parametro_res_nome, parametro_res_tipo in structs[res_type].items():
+                campos.append(f'{parametro_res_nome}: {parametro_res_tipo}')
+
+            data_res = '{ ' + ', '.join(campos) + ' }'
+
+        arquivo_final += 'export type ' + tipo_param_req_res + 'Res = ' + data_res + lista + '\n\n'
+
+        funcao += ') => ' + funcao_request + '<' + tipo_param_req_res + 'Res>(`' + rota['url'].replace('{', '${') + '`'
 
         funcao += (', body' if funcao.find('body: ') != -1 else '') + ')'
 
         arquivo_final += funcao
         arquivo_final += '\n\n'
 
+    if not len(arquivo_final):
+        return False
+
     return 'import { ' + ', '.join(set(request_functions)) + ' } from "lib/request"\n\n' \
         + arquivo_final \
         + 'export { ' + ', '.join(exports) + ' }'
 
 
+structs_model = {
+    'None': 'null',
+    'HashMap<String, String>': '{ [index in string]: string }'
+}
+for arquivo_model in arquivos_model:
+    with open(caminho_base_arquivos_model_rust + arquivo_model) as arquivo:
+        conteudo = arquivo.read()
+
+        string_structs = re.findall(r'struct\ \w+\ *\{[\s\S]*?\}', conteudo)
+        for string_struct in string_structs:
+            nome, campos = monta_struct(string_struct, True)
+            structs_model[nome] = campos
+
 for arquivo_api in arquivos_api:
+    if arquivo_api == 'mod.rs':
+        continue
+
     structs = {}
     routes = []
 
@@ -133,11 +181,14 @@ for arquivo_api in arquivos_api:
         for string_struct in string_structs:
             nome, campos = monta_struct(string_struct)
             structs[nome] = campos
-        
-        string_routes = re.findall(r'(#\[(get|post|put|delete)\([\s\S]*? {)', conteudo)
-        for string_route, _ in string_routes:
+
+        string_routes = re.findall(r'(\/\/\ ResType:[\s\S]*? {)', conteudo)
+        for string_route in string_routes:
             routes.append(monta_route(structs, string_route))
 
-    arquivo_final = monta_arquivo(routes)
+    arquivo_final = monta_arquivo(arquivo_api.replace('.rs', ''), routes, structs_model)
+    if not arquivo_final:
+        continue
+
     with open(caminho_base_arquivos_api_ts + arquivo_api.replace('rs', 'ts'), 'w') as arquivo:
         arquivo.write(arquivo_final)

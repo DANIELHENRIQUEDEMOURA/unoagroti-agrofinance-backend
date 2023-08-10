@@ -21,6 +21,7 @@ struct InfoAtualizar {
     nome: String,
 }
 
+// ResType: Banco
 #[post("/banco")]
 async fn criar(info: web::Json<InfoNovo>, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
@@ -37,6 +38,7 @@ async fn criar(info: web::Json<InfoNovo>, state: Data<AppState>) -> impl Respond
     }
 }
 
+// ResType: Banco
 #[get("/banco/{banco_id}")]
 async fn pegar(banco_id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
@@ -47,6 +49,7 @@ async fn pegar(banco_id: web::Path<i32>, state: Data<AppState>) -> impl Responde
     }
 }
 
+// ResType: Banco
 #[put("/banco")]
 async fn atualizar(info: web::Json<InfoAtualizar>, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
@@ -64,6 +67,7 @@ async fn atualizar(info: web::Json<InfoAtualizar>, state: Data<AppState>) -> imp
     }
 }
 
+// ResType: Vec<Banco>
 #[get("/bancos")]
 async fn listar(state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();

@@ -13,6 +13,7 @@ struct InfoNovo {
     descricao: Option<String>,
 }
 
+// ResType: CentroCusto
 #[post("/centro_custo")]
 async fn criar(
     session: Session,
@@ -35,6 +36,7 @@ async fn criar(
     }
 }
 
+// ResType: Vec<CentroCusto>
 #[get("/centro_custos")]
 async fn listar(session: Session, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();

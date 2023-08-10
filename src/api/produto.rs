@@ -4,6 +4,7 @@ use crate::actors::AppState;
 
 use crate::actors::produto::Listar as ProdutosListar;
 
+// ResType: Produto
 #[post("/produto")]
 async fn criar(state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
@@ -14,6 +15,7 @@ async fn criar(state: Data<AppState>) -> impl Responder {
     }
 }
 
+// ResType: Vec<Produto>
 #[get("/produtos")]
 async fn listar(state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();

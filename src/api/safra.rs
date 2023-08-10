@@ -18,6 +18,7 @@ struct SafraNova {
     data_colheita: Option<chrono::NaiveDate>,
 }
 
+// ResType: Safra
 #[post("/safra")]
 async fn criar(
     session: Session,
@@ -38,23 +39,25 @@ async fn criar(
         })
         .await
     {
-        Ok(Ok(tipo)) => HttpResponse::Ok().json(tipo),
+        Ok(Ok(safra)) => HttpResponse::Ok().json(safra),
         Ok(Err(error)) => HttpResponse::BadRequest().json(format!("{}", error)),
         Err(_) => HttpResponse::InternalServerError().json("Something went wrong"),
     }
 }
 
+// ResType: Safra
 #[get("/safra/{id}")]
 async fn pegar(path: web::Path<i32>, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
 
     match db.send(SafraPegar { id: *path }).await {
-        Ok(Ok(tipo)) => HttpResponse::Ok().json(tipo),
+        Ok(Ok(safra)) => HttpResponse::Ok().json(safra),
         Ok(Err(error)) => HttpResponse::BadRequest().json(format!("{}", error)),
         _ => HttpResponse::InternalServerError().json("Something went wrong"),
     }
 }
 
+// ResType: Vec<Safra>
 #[get("/safras")]
 async fn listar(session: Session, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();

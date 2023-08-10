@@ -16,6 +16,7 @@ struct InfoNova {
     gerar_historico: Option<bool>,
 }
 
+// ResType: Operacao
 #[post("/operacao")]
 async fn criar(
     session: Session,
@@ -41,6 +42,7 @@ async fn criar(
     }
 }
 
+// ResType: Vec<Operacao>
 #[get("/operacoes")]
 async fn listar(state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();

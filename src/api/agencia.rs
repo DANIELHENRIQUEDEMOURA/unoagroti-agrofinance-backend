@@ -24,6 +24,7 @@ struct InfoAtualizar {
     digito: i32,
 }
 
+// ResType: Agencia
 #[post("/banco/agencia")]
 async fn criar(info: web::Json<InfoNova>, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
@@ -41,6 +42,7 @@ async fn criar(info: web::Json<InfoNova>, state: Data<AppState>) -> impl Respond
     }
 }
 
+// ResType: Agencia
 #[get("/banco/agencia/{agencia_id}")]
 async fn pegar(agencia_id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
     let db: actix::Addr<crate::actors::db::DbActor> = state.as_ref().db.clone();
@@ -51,6 +53,7 @@ async fn pegar(agencia_id: web::Path<i32>, state: Data<AppState>) -> impl Respon
     }
 }
 
+// ResType: Agencia
 #[put("/banco/agencia")]
 async fn atualizar(info: web::Json<InfoAtualizar>, state: Data<AppState>) -> impl Responder {
     let db: actix::Addr<crate::actors::db::DbActor> = state.as_ref().db.clone();
@@ -69,6 +72,7 @@ async fn atualizar(info: web::Json<InfoAtualizar>, state: Data<AppState>) -> imp
     }
 }
 
+// ResType: Vec<Agencia>
 #[get("/banco/{banco_id}/agencias")]
 async fn listar(banco_id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();

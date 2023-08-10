@@ -14,6 +14,7 @@ struct InfoEntrar {
     senha: String,
 }
 
+// ResType: None
 #[post("/entrar")]
 async fn entrar(
     info: web::Json<InfoEntrar>,
@@ -46,12 +47,14 @@ async fn entrar(
     }
 }
 
+// ResType: None
 #[get("/sair")]
 async fn sair(session: Session) -> impl Responder {
     session.clear();
     HttpResponse::Ok()
 }
 
+// ResType: None
 #[get("/estou_logado")]
 async fn estou_logado(session: Session) -> impl Responder {
     return match session.get::<i32>("usuario_id") {

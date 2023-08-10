@@ -19,6 +19,7 @@ struct InfoNovaUmaParcela {
     data_vencimento: chrono::NaiveDate,
 }
 
+// ResType: DuplicataDetalhe
 #[post("/contas_a_pagar")]
 async fn criar(
     session: Session,
@@ -44,11 +45,12 @@ async fn criar(
         })
         .await
     {
-        Ok(Ok(duplicata)) => HttpResponse::Ok().json(duplicata),
+        Ok(Ok(duplicata_detalhe)) => HttpResponse::Ok().json(duplicata_detalhe),
         err => HttpResponse::InternalServerError().json(format!("Something went wrong {:?}", err)),
     }
 }
 
+// ResType: Duplicata
 #[get("/contas_a_pagar/{duplicata_id}")]
 async fn pegar(duplicata_id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
@@ -59,6 +61,7 @@ async fn pegar(duplicata_id: web::Path<i32>, state: Data<AppState>) -> impl Resp
     }
 }
 
+// ResType: Vec<Duplicata>
 #[get("/contas_a_pagar")]
 async fn listar(session: Session, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();

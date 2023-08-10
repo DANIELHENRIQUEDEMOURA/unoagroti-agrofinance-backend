@@ -34,6 +34,7 @@ struct InfoSalvarConfiguracao {
     valor: String,
 }
 
+// ResType: Usuario
 #[post("/usuario")]
 async fn criar(info: web::Json<InfoNovo>, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
@@ -56,6 +57,7 @@ async fn criar(info: web::Json<InfoNovo>, state: Data<AppState>) -> impl Respond
     }
 }
 
+// ResType: Usuario
 #[get("/usuario/{id}")]
 async fn pegar(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
@@ -66,6 +68,7 @@ async fn pegar(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
     }
 }
 
+// ResType: Usuario
 #[put("/usuario")]
 async fn atualizar(info: web::Json<InfoAtualizar>, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
@@ -96,6 +99,7 @@ async fn atualizar(info: web::Json<InfoAtualizar>, state: Data<AppState>) -> imp
     }
 }
 
+// ResType: Usuario
 #[delete("/usuario/{id}")]
 async fn inativar(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
@@ -106,6 +110,7 @@ async fn inativar(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
     }
 }
 
+// ResType: Vec<Usuario>
 #[get("/usuarios")]
 async fn listar(state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
@@ -116,6 +121,7 @@ async fn listar(state: Data<AppState>) -> impl Responder {
     }
 }
 
+// ResType: UsuarioConfiguracao
 #[post("/usuario/configuracao")]
 async fn salvar_configuracao(
     info: web::Json<InfoSalvarConfiguracao>,
@@ -140,6 +146,7 @@ async fn salvar_configuracao(
     }
 }
 
+// ResType: HashMap<String, String>
 #[get("/usuario/configuracoes")]
 async fn listar_configuracoes(session: Session, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
