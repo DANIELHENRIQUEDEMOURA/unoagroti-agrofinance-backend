@@ -47,10 +47,10 @@ async fn criar(
 
 // ResType: Safra
 #[get("/safra/{id}")]
-async fn pegar(path: web::Path<i32>, state: Data<AppState>) -> impl Responder {
+async fn pegar(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
 
-    match db.send(SafraPegar { id: *path }).await {
+    match db.send(SafraPegar { id: *id }).await {
         Ok(Ok(safra)) => HttpResponse::Ok().json(safra),
         Ok(Err(error)) => HttpResponse::BadRequest().json(format!("{}", error)),
         _ => HttpResponse::InternalServerError().json("Something went wrong"),

@@ -48,7 +48,6 @@ async fn main() -> std::io::Result<()> {
                     )
                     .build(),
             )
-            .wrap(actix_cors::Cors::default().allowed_origin("http://localhost"))
             .service(api::agencia::atualizar)
             .service(api::agencia::criar)
             .service(api::agencia::listar)
@@ -66,7 +65,6 @@ async fn main() -> std::io::Result<()> {
             .service(api::conta::listar)
             .service(api::operacao::criar)
             .service(api::operacao::listar)
-            .service(api::produto::criar)
             .service(api::produto::listar)
             .service(api::safra::criar)
             .service(api::safra::listar)

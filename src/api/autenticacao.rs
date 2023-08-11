@@ -14,7 +14,7 @@ struct InfoEntrar {
     senha: String,
 }
 
-// ResType: None
+// ResType: SessaoUsuarioAutenticado
 #[post("/entrar")]
 async fn entrar(
     info: web::Json<InfoEntrar>,
@@ -30,20 +30,20 @@ async fn entrar(
 
     match db.send(Autenticar { login, senha }).await {
         Ok(resp) => match resp {
-            Some(usuario) => {
-                if let Err(_) = session.insert("usuario_id", usuario.usuario_id) {
-                    return HttpResponse::InternalServerError();
+            Some(info_sessao) => {
+                if let Err(_) = session.insert("usuario_id", info_sessao.usuario_id) {
+                    return HttpResponse::InternalServerError().finish();
                 }
 
-                if let Err(_) = session.insert("entidade_id", usuario.entidade_sessao.id) {
-                    return HttpResponse::InternalServerError();
+                if let Err(_) = session.insert("entidade_id", info_sessao.entidade_sessao.id) {
+                    return HttpResponse::InternalServerError().finish();
                 }
 
-                HttpResponse::Ok()
+                HttpResponse::Ok().json(info_sessao)
             }
-            None => HttpResponse::Unauthorized(),
+            None => HttpResponse::Unauthorized().finish(),
         },
-        _ => HttpResponse::InternalServerError(),
+        _ => HttpResponse::InternalServerError().finish(),
     }
 }
 

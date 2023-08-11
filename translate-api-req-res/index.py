@@ -2,21 +2,26 @@ import re
 import os
 
 
-caminho_base_arquivos_model_rust = './src/models/'
 caminho_base_arquivos_api_rust = './src/api/'
 caminho_base_arquivos_api_ts = '../agro-finance-front/agro-frontend-react-ts/src/lib/request/'
 # caminho_base_arquivos_api_ts = './translate-api-req-res/'
 
-arquivos_model = os.listdir(caminho_base_arquivos_model_rust)
+arquivos_struct = ['./src/models/' + a for a in os.listdir('./src/models/')]
+arquivos_struct.append('./src/types.rs')
 arquivos_api = os.listdir(caminho_base_arquivos_api_rust)
-# arquivos_api = ['agencia.rs']
+# arquivos_api = ['autenticacao.rs']
+
+structs_data = {
+    'None': 'null',
+    'HashMap<String, String>': '{ [index in string]: string }'
+}
 
 map_tipos = {
     'i32': 'number',
     'String': 'string',
     'bigdecimal::BigDecimal': 'number',
     'chrono::NaiveDate': 'Date',
-    'bool': 'bool',
+    'bool': 'boolean',
     'i16': 'number',
     'chrono::NaiveDateTime': 'string'
 }
@@ -36,7 +41,10 @@ def monta_struct(conteudo: str, remover_pub = False):
             n += '?'
             t = t[len('Option<'):-1]
 
-        campos[n] = map_tipos[t]
+        if t in structs_data.keys():
+            campos[n] = structs_data[t]
+        else:
+            campos[n] = map_tipos[t]
 
     return nome, campos
 
@@ -83,6 +91,20 @@ def monta_route(structs: dict, conteudo: str):
     return rota
 
 
+def monta_campos_data_res_req(struct: dict | str):
+    if type(struct) == str:
+        return struct
+
+    campos = []
+    for parametro_res_nome, parametro_res_tipo in struct.items():
+        if type(parametro_res_tipo) == dict:
+            parametro_res_tipo = monta_campos_data_res_req(parametro_res_tipo)
+
+        campos.append(f'{parametro_res_nome}: {parametro_res_tipo}')
+
+    return '{ ' + ', '.join(campos) + ' }'
+
+
 def monta_arquivo(nome_arquivo, rotas, structs: dict):
     request_functions = []
     exports = []
@@ -92,7 +114,7 @@ def monta_arquivo(nome_arquivo, rotas, structs: dict):
     for rota in rotas:
         nome_funcao = nome_arquivo + '_' + rota['fn']
         tipo_param_req_res = nome_funcao.replace("_", " ").title().replace(" ", "")
-        funcao = 'const ' + nome_funcao + ' = ('
+        funcao = 'const ' + nome_funcao + ' = async ('
 
         exports.append(nome_funcao)
         funcao_request = rota['tipo'] + 'Data'
@@ -128,14 +150,7 @@ def monta_arquivo(nome_arquivo, rotas, structs: dict):
             lista = '[]'
             res_type = res_type[4:-1]
 
-        if type(structs[res_type]) == str:
-            data_res = structs[res_type]
-        else:
-            campos = []
-            for parametro_res_nome, parametro_res_tipo in structs[res_type].items():
-                campos.append(f'{parametro_res_nome}: {parametro_res_tipo}')
-
-            data_res = '{ ' + ', '.join(campos) + ' }'
+        data_res = monta_campos_data_res_req(structs[res_type])
 
         arquivo_final += 'export type ' + tipo_param_req_res + 'Res = ' + data_res + lista + '\n\n'
 
@@ -154,18 +169,14 @@ def monta_arquivo(nome_arquivo, rotas, structs: dict):
         + 'export { ' + ', '.join(exports) + ' }'
 
 
-structs_model = {
-    'None': 'null',
-    'HashMap<String, String>': '{ [index in string]: string }'
-}
-for arquivo_model in arquivos_model:
-    with open(caminho_base_arquivos_model_rust + arquivo_model) as arquivo:
+for arquivo_data in arquivos_struct:
+    with open(arquivo_data) as arquivo:
         conteudo = arquivo.read()
 
         string_structs = re.findall(r'struct\ \w+\ *\{[\s\S]*?\}', conteudo)
         for string_struct in string_structs:
             nome, campos = monta_struct(string_struct, True)
-            structs_model[nome] = campos
+            structs_data[nome] = campos
 
 for arquivo_api in arquivos_api:
     if arquivo_api == 'mod.rs':
@@ -186,7 +197,7 @@ for arquivo_api in arquivos_api:
         for string_route in string_routes:
             routes.append(monta_route(structs, string_route))
 
-    arquivo_final = monta_arquivo(arquivo_api.replace('.rs', ''), routes, structs_model)
+    arquivo_final = monta_arquivo(arquivo_api.replace('.rs', ''), routes, structs_data)
     if not arquivo_final:
         continue
 

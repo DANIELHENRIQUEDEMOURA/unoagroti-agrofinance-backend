@@ -132,6 +132,7 @@ pub fn autenticar(
         Ok(usuario) => match bcrypt::verify(senha, &usuario.senha).unwrap() {
             true => Some(crate::types::SessaoUsuarioAutenticado {
                 usuario_id: usuario.id,
+                usuario_nome: usuario.login,
                 entidade_sessao: crate::types::SessaoEntidade {
                     id: 1,
                     nome: "Fazendo baba".to_string(),

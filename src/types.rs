@@ -6,7 +6,9 @@ pub struct SessaoEntidade {
     pub nome: String,
 }
 
+#[derive(Serialize)]
 pub struct SessaoUsuarioAutenticado {
     pub usuario_id: i32,
+    pub usuario_nome: String,
     pub entidade_sessao: SessaoEntidade,
 }
