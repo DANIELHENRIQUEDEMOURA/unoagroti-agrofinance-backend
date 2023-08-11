@@ -16,8 +16,7 @@ services:
     restart: always
 
   api:
-    build:
-      context: ./
+    image: agro-api-image:latest
     container_name: agro-api-container
     restart: always
     command: sh -c "diesel setup && diesel migration run && agro-finance-api"
