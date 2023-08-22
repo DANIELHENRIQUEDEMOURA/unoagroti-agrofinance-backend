@@ -57,7 +57,7 @@ async fn criar(info: web::Json<InfoNovo>, state: Data<AppState>) -> impl Respond
     }
 }
 
-// ResType: Usuario
+// ResType: UsuarioFE
 #[get("/usuario/{id}")]
 async fn pegar(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
@@ -110,7 +110,7 @@ async fn inativar(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
     }
 }
 
-// ResType: Vec<Usuario>
+// ResType: Vec<UsuarioFE>
 #[get("/usuarios")]
 async fn listar(state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();

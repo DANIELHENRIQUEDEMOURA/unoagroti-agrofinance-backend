@@ -1,8 +1,8 @@
 use crate::db::schema::pessoas;
-use diesel::{Insertable, Queryable};
+use diesel::{Insertable, Queryable, Selectable};
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Queryable, Serialize, Deserialize)]
+#[derive(Debug, Clone, Selectable, Queryable, Serialize, Deserialize)]
 #[diesel(table_name = pessoas)]
 pub struct Pessoa {
     pub id: i32,

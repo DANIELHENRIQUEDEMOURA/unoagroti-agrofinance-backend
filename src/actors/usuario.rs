@@ -1,5 +1,5 @@
 use crate::models::pessoa::NovaPessoa;
-use crate::models::usuario::{NovoUsuario, Usuario};
+use crate::models::usuario::{NovoUsuario, Usuario, UsuarioFE};
 use crate::models::usuario_configuracao::{NovaUsuarioConfiguracao, UsuarioConfiguracao};
 use crate::services::usuario::ErroSalvar;
 use actix::{Handler, Message};
@@ -16,7 +16,7 @@ pub struct Criar {
 }
 
 #[derive(Message)]
-#[rtype(result = "QueryResult<Usuario>")]
+#[rtype(result = "QueryResult<UsuarioFE>")]
 pub struct Pegar {
     pub id: i32,
 }
@@ -37,7 +37,7 @@ pub struct Inativar {
 }
 
 #[derive(Message)]
-#[rtype(result = "QueryResult<Vec<Usuario>>")]
+#[rtype(result = "QueryResult<Vec<UsuarioFE>>")]
 pub struct Listar {}
 
 #[derive(Message)]
@@ -86,11 +86,11 @@ impl Handler<Criar> for DbActor {
 }
 
 impl Handler<Pegar> for DbActor {
-    type Result = QueryResult<Usuario>;
+    type Result = QueryResult<UsuarioFE>;
 
     fn handle(&mut self, info: Pegar, _: &mut Self::Context) -> Self::Result {
         let mut conn = self.0.get().expect("Unable to get a connection");
-        crate::services::usuario::pegar(&mut conn, info.id)
+        crate::services::usuario::pegar_fe(&mut conn, info.id)
     }
 }
 
@@ -135,11 +135,26 @@ impl Handler<Inativar> for DbActor {
 }
 
 impl Handler<Listar> for DbActor {
-    type Result = QueryResult<Vec<Usuario>>;
+    type Result = QueryResult<Vec<UsuarioFE>>;
 
     fn handle(&mut self, _: Listar, _: &mut Self::Context) -> Self::Result {
         let mut conn = self.0.get().expect("Unable to get a connection");
-        crate::services::usuario::listar(&mut conn)
+
+        let usuarios_com_pessoas = crate::services::usuario::listar_com_pessoa(&mut conn);
+        match usuarios_com_pessoas {
+            Ok(usuarios_com_pessoas) => {
+                let mut usuarios_fe: Vec<UsuarioFE> = vec![];
+                for up in usuarios_com_pessoas {
+                    usuarios_fe.push(UsuarioFE {
+                        id: up.0.id,
+                        nome: up.1.nome,
+                        login: up.0.login,
+                    })
+                }
+                Ok(usuarios_fe)
+            }
+            Err(err) => Err(err),
+        }
     }
 }
 

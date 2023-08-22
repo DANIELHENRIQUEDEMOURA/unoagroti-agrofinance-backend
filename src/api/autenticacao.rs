@@ -57,11 +57,11 @@ async fn sair(session: Session) -> impl Responder {
 // ResType: None
 #[get("/estou_logado")]
 async fn estou_logado(session: Session) -> impl Responder {
-    return match session.get::<i32>("usuario_id") {
+    match session.get::<i32>("usuario_id") {
         Ok(usuario_id) => match usuario_id {
             Some(_) => HttpResponse::Ok(),
             None => HttpResponse::Unauthorized(),
         },
         _ => HttpResponse::InternalServerError(),
-    };
+    }
 }

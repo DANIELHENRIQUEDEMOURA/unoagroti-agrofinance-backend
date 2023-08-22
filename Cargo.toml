@@ -8,6 +8,7 @@ edition = "2021"
 [dependencies]
 actix = "0.13.0"  # Server
 actix-web = "4.3.1"  # Web Server
+actix-web-pagination = { path = "./libs/actix-web-pagination" }
 actix-cors = "0.6.4"  # Web Server CORS
 actix-session = { version = "0.7.2", features = ["redis-rs-session"] }  # Session to actix web
 serde = { version = "1.0.159", features = ["derive"]}  # Serializing and Deserializing data structures

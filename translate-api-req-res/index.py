@@ -105,6 +105,35 @@ def monta_campos_data_res_req(struct: dict | str):
     return '{ ' + ', '.join(campos) + ' }'
 
 
+def monta_req_type_parametros(rota, tipo_param_req_res):
+    req_type = ''
+    parametros = []
+    if 'params' in rota:
+        if 'route' in rota['params']:
+            for parametro_nome, parametro_tipo in rota['params']['route'].items():
+                parametros.append(parametro_nome + ': ' + parametro_tipo)
+
+        if 'body' in rota['params']:
+            campos = []
+
+            req_type += 'export type ' + tipo_param_req_res + 'Req = { '
+
+            for parametro_body_nome, parametro_body_tipo in rota['params']['body'].items():
+                campos.append(f'{parametro_body_nome}: {parametro_body_tipo}')
+
+            req_type += ', '.join(campos)
+            req_type += ' }\n'
+
+            parametros.append('body: ' + tipo_param_req_res + 'Req')
+
+    return [req_type, parametros]
+
+
+def camel_case(s):
+    s = s.replace('_', ' ').title().replace(' ', '')
+    return ''.join([s[0].lower(), s[1:]])
+
+
 def monta_arquivo(nome_arquivo, rotas, structs: dict):
     request_functions = []
     exports = []
@@ -112,36 +141,15 @@ def monta_arquivo(nome_arquivo, rotas, structs: dict):
     arquivo_final = ''
 
     for rota in rotas:
-        nome_funcao = nome_arquivo + '_' + rota['fn']
-        tipo_param_req_res = nome_funcao.replace("_", " ").title().replace(" ", "")
-        funcao = 'const ' + nome_funcao + ' = async ('
+        aux_funcao = nome_arquivo + '_' + rota['fn']
+        tipo_param_req_res = aux_funcao.replace("_", " ").title().replace(" ", "")
 
-        exports.append(nome_funcao)
-        funcao_request = rota['tipo'] + 'Data'
+        req_type, parametros = monta_req_type_parametros(rota, tipo_param_req_res)
+        arquivo_final += req_type
 
-        request_functions.append(funcao_request)
-
-        if 'params' in rota:
-            parametros = []
-
-            if 'route' in rota['params']:
-                for parametro_nome, parametro_tipo in rota['params']['route'].items():
-                    parametros.append(parametro_nome + ': ' + parametro_tipo)
-
-            if 'body' in rota['params']:
-                campos = []
-
-                arquivo_final += 'export type ' + tipo_param_req_res + 'Req = { '
-
-                for parametro_body_nome, parametro_body_tipo in rota['params']['body'].items():
-                    campos.append(f'{parametro_body_nome}: {parametro_body_tipo}')
-
-                arquivo_final += ', '.join(campos)
-                arquivo_final += ' }\n'
-
-                parametros.append('body: ' + tipo_param_req_res + 'Req')
-
-            funcao += ', '.join(parametros)
+        funcoes = [[camel_case(aux_funcao), camel_case(rota['tipo'] + '_data')]]
+        if rota['tipo'] == 'get':
+            funcoes.append([camel_case('use_' + aux_funcao), camel_case('use_' + rota['tipo'] + '_data')])
 
         res_type = rota['res_type']
 
@@ -154,20 +162,32 @@ def monta_arquivo(nome_arquivo, rotas, structs: dict):
 
         arquivo_final += 'export type ' + tipo_param_req_res + 'Res = ' + data_res + lista + '\n\n'
 
-        funcao += ') => ' + funcao_request + '<' + tipo_param_req_res + 'Res>(`' + rota['url'].replace('{', '${') + '`'
+        eh_async = 'async '
+        for nome_funcao, funcao_request in funcoes:
+            exports.append(nome_funcao)
+            request_functions.append(funcao_request)
 
-        funcao += (', body' if funcao.find('body: ') != -1 else '') + ')'
+            funcao = 'const ' + nome_funcao + ' = ' + eh_async + '('
+            funcao += ', '.join(parametros) + ') => ' + funcao_request + '<' + tipo_param_req_res + 'Res>(`' + rota['url'].replace('{', '${') + '`'
+            funcao += (', body' if funcao.find('body: ') != -1 else '') + ')'
 
-        arquivo_final += funcao
-        arquivo_final += '\n\n'
+            arquivo_final += funcao + '\n'
+            eh_async = ''
+
+        arquivo_final += '\n'
 
     if not len(arquivo_final):
         return False
 
-    return 'import { ' + ', '.join(set(request_functions)) + ' } from "lib/request"\n\n' \
+    return 'import { ' + ', '.join(sorted(set(request_functions))) + ' } from "lib/request"\n\n' \
         + arquivo_final \
         + 'export { ' + ', '.join(exports) + ' }'
 
+
+arquivos_ts = os.listdir(caminho_base_arquivos_api_ts)
+for arquivo_ts in arquivos_ts:
+    if not arquivo_ts.endswith('.py'):
+        os.remove(caminho_base_arquivos_api_ts + arquivo_ts)
 
 for arquivo_data in arquivos_struct:
     with open(arquivo_data) as arquivo:

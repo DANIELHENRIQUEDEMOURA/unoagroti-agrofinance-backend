@@ -8,8 +8,13 @@ use diesel::{
     PgConnection, QueryResult, RunQueryDsl,
 };
 
+use crate::models::pessoa::Pessoa;
+use crate::models::usuario::UsuarioFE;
 use crate::{
+    db::schema::pessoas::dsl as dsl_pessoa,
+    db::schema::pessoas::table as tabela_pessoas,
     db::schema::usuarios::dsl,
+    db::schema::usuarios::table as tabela_usuarios,
     models::usuario::{NovoUsuario, Usuario},
 };
 
@@ -49,6 +54,17 @@ pub fn pegar(
     dsl::usuarios
         .filter(dsl::id.eq(id))
         .get_result::<Usuario>(conn)
+}
+
+pub fn pegar_fe(
+    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+    id: i32,
+) -> QueryResult<UsuarioFE> {
+    tabela_usuarios
+        .filter(dsl::id.eq(id))
+        .inner_join(tabela_pessoas)
+        .select((dsl::id, dsl_pessoa::nome, dsl::login))
+        .get_result::<UsuarioFE>(conn)
 }
 
 pub fn pegar_pelo_login(
@@ -115,6 +131,15 @@ pub fn listar(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
 ) -> QueryResult<Vec<Usuario>> {
     dsl::usuarios.get_results::<Usuario>(conn)
+}
+
+pub fn listar_com_pessoa(
+    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+) -> QueryResult<Vec<(Usuario, Pessoa)>> {
+    tabela_usuarios
+        .inner_join(tabela_pessoas)
+        .select((Usuario::as_select(), Pessoa::as_select()))
+        .get_results::<(Usuario, Pessoa)>(conn)
 }
 
 pub fn hash_senha(senha: String) -> String {
