@@ -1,7 +1,7 @@
 use crate::models::pessoa::NovaPessoa;
 use crate::models::usuario::{NovoUsuario, Usuario, UsuarioFE};
 use crate::models::usuario_configuracao::{NovaUsuarioConfiguracao, UsuarioConfiguracao};
-use crate::services::usuario::ErroSalvar;
+use crate::services::usuario::{hash_senha, ErroSalvar};
 use actix::{Handler, Message};
 use diesel::prelude::*;
 
@@ -101,25 +101,26 @@ impl Handler<Atualizar> for DbActor {
         let mut conn = self.0.get().expect("Unable to get a connection");
 
         conn.transaction(|mut t| {
-            let pessoa = crate::services::pessoa::criar(
-                &mut t,
-                NovaPessoa {
-                    nome: info.nome,
-                    data_nascimento: None,
-                },
-            );
+            let usuario = crate::services::usuario::pegar(&mut t, info.id);
 
-            match pessoa {
-                Ok(pessoa) => crate::services::usuario::criar(
-                    &mut t,
-                    NovoUsuario {
-                        pessoa_id: pessoa.id,
-                        login: info.login,
-                        senha: crate::services::usuario::hash_senha(info.senha),
-                        ultima_mundaca_senha: chrono::offset::Utc::now().naive_utc(),
-                    },
-                ),
-                Err(err) => Err(ErroSalvar::OutroErro(err)),
+            match usuario {
+                Ok(mut usuario) => {
+                    let pessoa = crate::services::pessoa::pegar(&mut t, usuario.pessoa_id);
+
+                    match pessoa {
+                        Ok(mut pessoa) => {
+                            pessoa.nome = info.nome.clone();
+
+                            usuario.login = info.login.clone();
+                            usuario.senha = hash_senha(info.senha.clone());
+
+                            let _ = crate::services::pessoa::atualizar(&mut t, pessoa);
+                            crate::services::usuario::atualizar(&mut t, usuario)
+                        }
+                        Err(err) => Err(ErroSalvar::OutroErro(err)),
+                    }
+                }
+                Err(_) => Err(ErroSalvar::NomeDeUsuarioEmUso),
             }
         })
     }
