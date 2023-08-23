@@ -2,9 +2,18 @@ FROM rust:1.68.2 AS builder
 
 WORKDIR /usr/src/agro-finance-service
 
-COPY . .
+COPY libs/ libs/
+COPY dummy.rs .
+COPY Cargo.toml .
+
+RUN sed -i 's#src/main.rs#dummy.rs#' Cargo.toml
+RUN cargo build --release
+RUN sed -i 's#dummy.rs#src/main.rs#' Cargo.toml
 
 RUN cargo install diesel_cli
+
+COPY . .
+
 RUN cargo install --path .
 
 EXPOSE 8080
