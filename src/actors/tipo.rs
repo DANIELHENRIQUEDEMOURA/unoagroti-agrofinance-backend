@@ -1,7 +1,7 @@
-use actix::{Handler, Message};
-use diesel::prelude::*;
 use crate::models::tipo::{AtualizarTipo, NovoTipo, Tipo};
 use crate::services::tipo::ErroSalvar;
+use actix::{Handler, Message};
+use diesel::prelude::*;
 
 use super::db::DbActor;
 
@@ -26,6 +26,12 @@ pub struct Atualizar {
     pub tipo: String,
     pub nome: String,
     pub chave: Option<String>,
+}
+
+#[derive(Message)]
+#[rtype(result = "QueryResult<Tipo>")]
+pub struct Inativar {
+    pub id: i32,
 }
 
 #[derive(Message)]
@@ -72,6 +78,15 @@ impl Handler<Atualizar> for DbActor {
                 deletado_as: None,
             },
         )
+    }
+}
+
+impl Handler<Inativar> for DbActor {
+    type Result = QueryResult<Tipo>;
+
+    fn handle(&mut self, info: Inativar, _: &mut Self::Context) -> Self::Result {
+        let mut conn = self.0.get().expect("Unable to get a connection");
+        crate::services::tipo::inativar(&mut conn, info.id)
     }
 }
 

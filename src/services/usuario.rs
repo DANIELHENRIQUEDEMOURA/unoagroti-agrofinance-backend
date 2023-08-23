@@ -108,15 +108,6 @@ pub fn atualizar(
     }
 }
 
-pub fn deletar(
-    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
-    id: i32,
-) -> QueryResult<Usuario> {
-    diesel::delete(dsl::usuarios)
-        .filter(dsl::id.eq(id))
-        .get_result::<Usuario>(conn)
-}
-
 pub fn inativar(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
     id: i32,
@@ -125,12 +116,6 @@ pub fn inativar(
         .filter(dsl::id.eq(id))
         .set((dsl::deletado_as.eq(current_timestamp()),))
         .get_result::<Usuario>(conn)
-}
-
-pub fn listar(
-    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
-) -> QueryResult<Vec<Usuario>> {
-    dsl::usuarios.get_results::<Usuario>(conn)
 }
 
 pub fn listar_com_pessoa(

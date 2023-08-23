@@ -6,12 +6,12 @@ use diesel::{
 
 use crate::{
     db::schema::caixas::dsl,
-    models::caixa::{Caixa, NovaCaixa},
+    models::caixa::{Caixa, NovoCaixa},
 };
 
 pub fn criar(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
-    caixa: NovaCaixa,
+    caixa: NovoCaixa,
 ) -> QueryResult<Caixa> {
     diesel::insert_into(dsl::caixas)
         .values(caixa)
@@ -40,17 +40,11 @@ pub fn atualizar(
         .get_result::<Caixa>(conn)
 }
 
-pub fn deletar(
+pub fn listar_da_entidade(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
-    id: i32,
-) -> QueryResult<Caixa> {
-    diesel::delete(dsl::caixas)
-        .filter(dsl::id.eq(id))
-        .get_result::<Caixa>(conn)
-}
-
-pub fn listar(
-    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+    entidade_id: i32,
 ) -> QueryResult<Vec<Caixa>> {
-    dsl::caixas.get_results::<Caixa>(conn)
+    dsl::caixas
+        .filter(dsl::entidade_id.eq(entidade_id))
+        .get_results::<Caixa>(conn)
 }

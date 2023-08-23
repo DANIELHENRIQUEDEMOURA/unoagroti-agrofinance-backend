@@ -12,7 +12,14 @@ use crate::{
     models::tipo::{NovoTipo, Tipo},
 };
 
-const TIPOS_VALIDOS: [&str; 4] = ["FORMA_PAGAMENTO", "PRODUTO_TIPO", "PRODUTO_FONTE_VALOR", "OPERACAO_FORMA_GERAR_NUMERACAO"];
+use super::current_timestamp;
+
+const TIPOS_VALIDOS: [&str; 4] = [
+    "FORMA_PAGAMENTO",
+    "PRODUTO_TIPO",
+    "PRODUTO_FONTE_VALOR",
+    "OPERACAO_FORMA_GERAR_NUMERACAO",
+];
 
 pub enum ErroSalvar {
     ChaveParaEsseTipoEmUso,
@@ -104,12 +111,13 @@ pub fn atualizar(
         .map_err(|err| ErroSalvar::OutroErro(err))
 }
 
-pub fn deletar(
+pub fn inativar(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
     id: i32,
 ) -> QueryResult<Tipo> {
-    diesel::delete(dsl::tipos)
+    diesel::update(dsl::tipos)
         .filter(dsl::id.eq(id))
+        .set(dsl::deletado_as.eq(current_timestamp()))
         .get_result::<Tipo>(conn)
 }
 

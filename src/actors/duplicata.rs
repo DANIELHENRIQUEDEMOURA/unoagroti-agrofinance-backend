@@ -48,7 +48,6 @@ impl Handler<CriarComUmaParcela> for DbActor {
                 - info.valor_desconto.clone();
 
         let moeda = crate::services::moeda::pegar_pela_sigla(&mut conn, "R$".to_string());
-
         let moeda = match moeda {
             Ok(moeda) => moeda,
             Err(err) => return Err(err),
@@ -78,25 +77,26 @@ impl Handler<CriarComUmaParcela> for DbActor {
                     data_ultimo_pagamento: None,
                 },
             );
+            let duplicata = match duplicata {
+                Ok(duplicata) => duplicata,
+                Err(err) => return Err(err),
+            };
 
-            match duplicata {
-                Ok(duplicata) => crate::services::duplicata_detalhe::criar(
-                    &mut t,
-                    NovoDuplicataDetalhe {
-                        duplicata_id: duplicata.id,
-                        data_vencimento: info.data_vencimento,
-                        numero_parcela: 1,
-                        valor_cobrado: info.valor_cobrado,
-                        valor_pago: BigDecimal::zero(),
-                        valor_multa: info.valor_multa,
-                        valor_juros: info.valor_juros,
-                        valor_desconto: info.valor_desconto,
-                        valor_aberto,
-                        status: "A".to_string(),
-                    },
-                ),
-                Err(err) => Err(err),
-            }
+            crate::services::duplicata_detalhe::criar(
+                &mut t,
+                NovoDuplicataDetalhe {
+                    duplicata_id: duplicata.id,
+                    data_vencimento: info.data_vencimento,
+                    numero_parcela: 1,
+                    valor_cobrado: info.valor_cobrado,
+                    valor_pago: BigDecimal::zero(),
+                    valor_multa: info.valor_multa,
+                    valor_juros: info.valor_juros,
+                    valor_desconto: info.valor_desconto,
+                    valor_aberto,
+                    status: "A".to_string(),
+                },
+            )
         })
     }
 }

@@ -102,26 +102,29 @@ impl Handler<Atualizar> for DbActor {
 
         conn.transaction(|mut t| {
             let usuario = crate::services::usuario::pegar(&mut t, info.id);
+            let mut usuario = match usuario {
+                Ok(usuario) => usuario,
+                Err(err) => return Err(ErroSalvar::OutroErro(err)),
+            };
 
-            match usuario {
-                Ok(mut usuario) => {
-                    let pessoa = crate::services::pessoa::pegar(&mut t, usuario.pessoa_id);
+            let pessoa = crate::services::pessoa::pegar(&mut t, usuario.pessoa_id);
+            let mut pessoa = match pessoa {
+                Ok(pessoa) => pessoa,
+                Err(err) => return Err(ErroSalvar::OutroErro(err)),
+            };
 
-                    match pessoa {
-                        Ok(mut pessoa) => {
-                            pessoa.nome = info.nome.clone();
+            pessoa.nome = info.nome.clone();
 
-                            usuario.login = info.login.clone();
-                            usuario.senha = hash_senha(info.senha.clone());
+            usuario.login = info.login.clone();
+            usuario.senha = hash_senha(info.senha.clone());
 
-                            let _ = crate::services::pessoa::atualizar(&mut t, pessoa);
-                            crate::services::usuario::atualizar(&mut t, usuario)
-                        }
-                        Err(err) => Err(ErroSalvar::OutroErro(err)),
-                    }
-                }
-                Err(_) => Err(ErroSalvar::NomeDeUsuarioEmUso),
-            }
+            let result_pessoa = crate::services::pessoa::atualizar(&mut t, pessoa);
+            match result_pessoa {
+                Ok(_) => {}
+                Err(err) => return Err(ErroSalvar::OutroErro(err)),
+            };
+
+            crate::services::usuario::atualizar(&mut t, usuario)
         })
     }
 }

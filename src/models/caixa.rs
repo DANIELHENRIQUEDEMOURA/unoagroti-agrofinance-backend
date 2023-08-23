@@ -15,7 +15,7 @@ pub struct Caixa {
 
 #[derive(Debug, Clone, Insertable, Serialize, Deserialize)]
 #[diesel(table_name = caixas)]
-pub struct NovaCaixa {
+pub struct NovoCaixa {
     pub conta_id: i32,
     pub entidade_id: i32,
     pub nome: String,
