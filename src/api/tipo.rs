@@ -6,19 +6,15 @@ use crate::actors::AppState;
 use crate::actors::tipo::Atualizar as TipoAtualizar;
 use crate::actors::tipo::Criar as TipoCriar;
 use crate::actors::tipo::Inativar as TipoInativar;
-use crate::actors::tipo::Listar as TipoListar;
+use crate::actors::tipo::ListarTodos as TipoListarTodos;
 use crate::actors::tipo::Pegar as TipoPegar;
 
 #[derive(Deserialize)]
 struct InfoNovo {
     tipo: String,
     nome: String,
+    descricao: Option<String>,
     chave: Option<String>,
-}
-
-#[derive(Deserialize)]
-struct InfoPegar {
-    id: i32,
 }
 
 #[derive(Deserialize)]
@@ -26,6 +22,7 @@ struct InfoAtualizar {
     id: i32,
     tipo: String,
     nome: String,
+    descricao: Option<String>,
     chave: Option<String>,
 }
 
@@ -36,9 +33,18 @@ async fn criar(info: web::Json<InfoNovo>, state: Data<AppState>) -> impl Respond
 
     let tipo = info.tipo.clone();
     let nome = info.nome.clone();
+    let descricao = info.descricao.clone();
     let chave = info.chave.clone();
 
-    match db.send(TipoCriar { tipo, nome, chave }).await {
+    match db
+        .send(TipoCriar {
+            tipo,
+            nome,
+            descricao,
+            chave,
+        })
+        .await
+    {
         Ok(Ok(tipo)) => HttpResponse::Ok().json(tipo),
         Ok(Err(error)) => HttpResponse::BadRequest().json(format!("{}", error)),
         Err(_) => HttpResponse::InternalServerError().json("Something went wrong"),
@@ -47,10 +53,10 @@ async fn criar(info: web::Json<InfoNovo>, state: Data<AppState>) -> impl Respond
 
 // ResType: Tipo
 #[get("/tipo/{id}")]
-async fn pegar(path: web::Path<InfoPegar>, state: Data<AppState>) -> impl Responder {
+async fn pegar(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
 
-    match db.send(TipoPegar { id: path.id }).await {
+    match db.send(TipoPegar { id: *id }).await {
         Ok(Ok(tipo)) => HttpResponse::Ok().json(tipo),
         Ok(Err(error)) => HttpResponse::BadRequest().json(format!("{}", error)),
         _ => HttpResponse::InternalServerError().json("Something went wrong"),
@@ -64,6 +70,7 @@ async fn atualizar(info: web::Json<InfoAtualizar>, state: Data<AppState>) -> imp
 
     let tipo = info.tipo.clone();
     let nome = info.nome.clone();
+    let descricao = info.descricao.clone();
     let chave = info.chave.clone();
 
     match db
@@ -71,6 +78,7 @@ async fn atualizar(info: web::Json<InfoAtualizar>, state: Data<AppState>) -> imp
             id: info.id,
             tipo,
             nome,
+            descricao,
             chave,
         })
         .await
@@ -97,7 +105,7 @@ async fn inativar(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
 async fn listar(state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
 
-    match db.send(TipoListar {}).await {
+    match db.send(TipoListarTodos {}).await {
         Ok(Ok(tipos)) => HttpResponse::Ok().json(tipos),
         _ => HttpResponse::InternalServerError().json("Something went wrong"),
     }

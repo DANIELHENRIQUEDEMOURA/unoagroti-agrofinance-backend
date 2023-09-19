@@ -19,16 +19,16 @@ struct InfoNovo {
 }
 
 #[derive(Deserialize)]
-struct InfoPegar {
-    id: i32,
-}
-
-#[derive(Deserialize)]
 struct InfoAtualizar {
     id: i32,
     conta_id: i32,
     nome: String,
     data: chrono::NaiveDate,
+}
+
+#[derive(Deserialize)]
+struct InfoSelecionar {
+    id: i32,
 }
 
 // ResType: Caixa
@@ -56,10 +56,10 @@ async fn criar(
 
 // ResType: Caixa
 #[get("/caixa/{id}")]
-async fn pegar(path: web::Path<InfoPegar>, state: Data<AppState>) -> impl Responder {
+async fn pegar(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
 
-    match db.send(CaixaPegar { id: path.id }).await {
+    match db.send(CaixaPegar { id: *id }).await {
         Ok(Ok(caixa)) => HttpResponse::Ok().json(caixa),
         _ => HttpResponse::InternalServerError().json("Something went wrong"),
     }
@@ -101,9 +101,9 @@ async fn listar(session: Session, state: Data<AppState>) -> impl Responder {
 }
 
 // ResType: None
-#[put("/caixa/{id}/selecionar")]
-async fn selecionar(id: web::Path<i32>, session: Session) -> impl Responder {
-    if let Err(_) = session.insert("caixa_id", *id) {
+#[put("/caixa/selecionar")]
+async fn selecionar(info: web::Json<InfoSelecionar>, session: Session) -> impl Responder {
+    if let Err(_) = session.insert("caixa_id", info.id) {
         return HttpResponse::InternalServerError();
     }
 

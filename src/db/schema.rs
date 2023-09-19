@@ -189,13 +189,13 @@ diesel::table! {
 diesel::table! {
     estoque_produtos (id) {
         id -> Int4,
-        entidade_id -> Int4,
-        duplicata_detalhe_id -> Int4,
+        duplicata_detalhe_id -> Nullable<Int4>,
         estoque_id -> Int4,
         produto_id -> Int4,
         quantidade -> Int4,
         data -> Date,
         sinal -> Int2,
+        criado_as -> Timestamp,
     }
 }
 
@@ -357,17 +357,6 @@ diesel::table! {
 }
 
 diesel::table! {
-    produto_forma_aplicacoes (id) {
-        id -> Int4,
-        produto_id -> Int4,
-        quantidade -> Int4,
-        unidade_medida -> Varchar,
-        quantidade_por -> Int4,
-        unidade_medida_por -> Varchar,
-    }
-}
-
-diesel::table! {
     produto_valores (id) {
         id -> Int4,
         usuario_id -> Int4,
@@ -384,10 +373,9 @@ diesel::table! {
     produtos (id) {
         id -> Int4,
         tipo_id -> Int4,
+        unidade_medida_id -> Int4,
         nome -> Varchar,
         descricao -> Nullable<Varchar>,
-        quantidade -> Int4,
-        unidade_medida -> Varchar,
     }
 }
 
@@ -395,12 +383,9 @@ diesel::table! {
     safra_uso_produtos (id) {
         id -> Int4,
         safra_id -> Int4,
-        produto_forma_aplicacao_id -> Int4,
+        pratica_agricola_id -> Int4,
         lancamento_baixa_estoque_id -> Int4,
         descricao -> Nullable<Text>,
-        quantidade -> Int4,
-        data -> Date,
-        criado_as -> Timestamp,
     }
 }
 
@@ -408,6 +393,8 @@ diesel::table! {
     safras (id) {
         id -> Int4,
         entidade_id -> Int4,
+        periodo_agricola_id -> Int4,
+        sistema_manejo_id -> Int4,
         fazenda_id -> Int4,
         centro_custo_id -> Int4,
         produto_plantado_id -> Int4,
@@ -415,6 +402,7 @@ diesel::table! {
         area_ha -> Numeric,
         data_plantio -> Nullable<Date>,
         data_colheita -> Nullable<Date>,
+        peso_colhido -> Nullable<Int4>,
     }
 }
 
@@ -424,6 +412,7 @@ diesel::table! {
         pessoa_id -> Int4,
         numero_com_ddd -> Varchar,
         eh_principal -> Bool,
+        modificado_as -> Timestamp,
     }
 }
 
@@ -432,6 +421,7 @@ diesel::table! {
         id -> Int4,
         tipo -> Varchar,
         nome -> Varchar,
+        descricao -> Nullable<Text>,
         chave -> Nullable<Varchar>,
         deletado_as -> Nullable<Timestamp>,
     }
@@ -493,7 +483,6 @@ diesel::joinable!(duplicatas -> usuarios (usuario_id));
 diesel::joinable!(emails -> pessoas (pessoa_id));
 diesel::joinable!(entidades -> pessoas (pessoa_id));
 diesel::joinable!(estoque_produtos -> duplicata_detalhes (duplicata_detalhe_id));
-diesel::joinable!(estoque_produtos -> entidades (entidade_id));
 diesel::joinable!(estoque_produtos -> estoques (estoque_id));
 diesel::joinable!(estoque_produtos -> produtos (produto_id));
 diesel::joinable!(estoques -> entidades (entidade_id));
@@ -515,16 +504,14 @@ diesel::joinable!(patrimonio_itens -> patrimonio_subgrupos (patrimonio_subgrupo_
 diesel::joinable!(patrimonio_subgrupos -> patrimonio_grupos (patrimonio_grupo_id));
 diesel::joinable!(pessoa_fisicas -> pessoas (pessoa_id));
 diesel::joinable!(pessoa_juridicas -> pessoas (pessoa_id));
-diesel::joinable!(produto_forma_aplicacoes -> produtos (produto_id));
 diesel::joinable!(produto_valores -> clientes (cliente_id));
 diesel::joinable!(produto_valores -> fornecedores (fornecedor_id));
 diesel::joinable!(produto_valores -> produtos (produto_id));
 diesel::joinable!(produto_valores -> tipos (fonte_valor_id));
 diesel::joinable!(produto_valores -> usuarios (usuario_id));
-diesel::joinable!(produtos -> tipos (tipo_id));
 diesel::joinable!(safra_uso_produtos -> estoque_produtos (lancamento_baixa_estoque_id));
-diesel::joinable!(safra_uso_produtos -> produto_forma_aplicacoes (produto_forma_aplicacao_id));
 diesel::joinable!(safra_uso_produtos -> safras (safra_id));
+diesel::joinable!(safra_uso_produtos -> tipos (pratica_agricola_id));
 diesel::joinable!(safras -> centro_custos (centro_custo_id));
 diesel::joinable!(safras -> entidades (entidade_id));
 diesel::joinable!(safras -> fazendas (fazenda_id));
@@ -568,7 +555,6 @@ diesel::allow_tables_to_appear_in_same_query!(
     pessoa_fisicas,
     pessoa_juridicas,
     pessoas,
-    produto_forma_aplicacoes,
     produto_valores,
     produtos,
     safra_uso_produtos,

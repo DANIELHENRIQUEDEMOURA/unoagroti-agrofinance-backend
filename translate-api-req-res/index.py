@@ -9,7 +9,7 @@ caminho_base_arquivos_api_ts = '../agro-finance-front/agro-frontend-react-ts/src
 arquivos_struct = ['./src/models/' + a for a in os.listdir('./src/models/')]
 arquivos_struct.append('./src/types.rs')
 arquivos_api = os.listdir(caminho_base_arquivos_api_rust)
-# arquivos_api = ['autenticacao.rs']
+# arquivos_api = ['produto.rs']
 
 structs_data = {
     'None': 'null',
@@ -34,15 +34,24 @@ def monta_struct(conteudo: str, remover_pub = False):
     for campo in list_campos:
         n, t = campo.split(':', 1)
 
+        eh_lista = False
+
         if remover_pub:
             n = n[3:]
-        
+
         if t.startswith('Option<'):
             n += '?'
             t = t[len('Option<'):-1]
 
-        if t in structs_data.keys():
+        if t.startswith('Vec<'):
+            eh_lista = True
+            t = t[len('Vec<'):-1]
+
+        if t in structs_data.keys():            
             campos[n] = structs_data[t]
+
+            if eh_lista:
+                campos[n] = '{ ' + ', '.join([f'{k}: {v}' for k, v in campos[n].items()]) + ' }[]'
         else:
             campos[n] = map_tipos[t]
 
@@ -111,7 +120,7 @@ def monta_req_type_parametros(rota, tipo_param_req_res):
     if 'params' in rota:
         if 'route' in rota['params']:
             for parametro_nome, parametro_tipo in rota['params']['route'].items():
-                parametros.append(parametro_nome + ': ' + parametro_tipo)
+                parametros.append(f'{parametro_nome}: {parametro_tipo}')
 
         if 'body' in rota['params']:
             campos = []

@@ -7,11 +7,14 @@ pub mod conta;
 pub mod db;
 pub mod duplicata;
 pub mod estado;
+pub mod estoque;
 pub mod fazenda;
 pub mod municipio;
 pub mod operacao;
+pub mod pessoa;
 pub mod produto;
 pub mod safra;
+pub mod safra_uso_produto;
 pub mod tipo;
 pub mod usuario;
 
@@ -21,3 +24,14 @@ use actix::Addr;
 pub struct AppState {
     pub db: Addr<DbActor>,
 }
+
+#[macro_export]
+macro_rules! match_ok_return_err {
+    ($e:expr) => {
+        match $e {
+            Ok(e) => e,
+            Err(err) => return Err(err),
+        }
+    };
+}
+pub use match_ok_return_err;

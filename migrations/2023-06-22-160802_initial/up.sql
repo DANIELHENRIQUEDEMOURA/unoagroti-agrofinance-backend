@@ -31,19 +31,45 @@ create table municipios (
 
 create table tipos (
     id serial not null primary key,
-    -- FORMA_PAGAMENTO | PRODUTO_TIPO | PRODUTO_FONTE_VALOR | OPERACAO_FORMA_GERAR_NUMERACAO
+    -- FORMA_PAGAMENTO | PRODUTO_TIPO | PRODUTO_FONTE_VALOR | OPERACAO_FORMA_GERAR_NUMERACAO | UNIDADE_MEDIDA
     tipo varchar(50) not null,
     nome varchar(50) not null,
+    descricao text,
     chave varchar(30),
     deletado_as timestamp without time zone
 );
 create unique index uk_tipos_tipo_chave on tipos (tipo, chave) where chave is not null;
 
-insert into tipos (tipo, nome, chave) values
-('FORMA_PAGAMENTO', 'Dinheiro', 'DINHEIRO'),
-('OPERACAO_FORMA_GERAR_NUMERACAO', 'Informado pelo usuário', 'USUARIO'),
-('OPERACAO_FORMA_GERAR_NUMERACAO', 'Sequencial', 'SEQUENCIAL'),
-('OPERACAO_FORMA_GERAR_NUMERACAO', 'Sequencial (por ano)', 'SEQUENCIAL_POR_ANO');
+insert into tipos (tipo, nome, descricao, chave) values
+('FORMA_PAGAMENTO', 'Dinheiro', null, 'DINHEIRO'),
+('PRODUTO_TIPO', 'Adubo', null, null),
+('PRODUTO_TIPO', 'Semente', null, 'SEMENTE'),
+('PERIODO_AGRICOLA', 'Plantio de Primavera', null, null),
+('PERIODO_AGRICOLA', 'Plantio de Verão', null, null),
+('PERIODO_AGRICOLA', 'Plantio de Outono/Inverno', null, null),
+('SISTEMA_MANEJO', 'Monocultura', null, null),
+('SISTEMA_MANEJO', 'Rotação de Culturas', null, null),
+('SISTEMA_MANEJO', 'Plantio Direto', null, null),
+('SISTEMA_MANEJO', 'Plantio em Faixas (Strip Cropping)', null, null),
+('SISTEMA_MANEJO', 'Agricultura de Conservação', null, null),
+('SISTEMA_MANEJO', 'Manejo Integrado de Pragas (MIP)', null, null),
+('SISTEMA_MANEJO', 'Agrofloresta', null, null),
+('SISTEMA_MANEJO', 'Pastoreio Rotativo', null, null),
+('SISTEMA_MANEJO', 'Agricultura Orgânica', null, null),
+('SISTEMA_MANEJO', 'Agricultura de Precisão', null, null),
+('PRATICAS_AGRICOLAS', 'Dessecação (Herbicida Pré Emergente)', 'Água hidrata', null),
+('PRATICAS_AGRICOLAS', 'TS', 'Água hidrata', null),
+('PRATICAS_AGRICOLAS', 'Adubação de Base', 'Água hidrata', null),
+('PRATICAS_AGRICOLAS', 'Adubação de Cobertura', 'Água hidrata', null),
+('PRATICAS_AGRICOLAS', 'Dessecação (Herbicida Pós Emergente)', 'Água hidrata', null),
+('PRATICAS_AGRICOLAS', 'Inseticida', 'Água hidrata', null),
+('PRATICAS_AGRICOLAS', 'Fungicida', 'Água hidrata', null),
+('OPERACAO_FORMA_GERAR_NUMERACAO', 'Informado pelo usuário', null, 'USUARIO'),
+('OPERACAO_FORMA_GERAR_NUMERACAO', 'Sequencial', null, 'SEQUENCIAL'),
+('OPERACAO_FORMA_GERAR_NUMERACAO', 'Sequencial (por ano)', null, 'SEQUENCIAL_POR_ANO'),
+('UNIDADE_MEDIDA', 'Comprimento (M, KM)', null, 'COMPRIMENTO'),
+('UNIDADE_MEDIDA', 'Capacidade (L)', null, 'CAPACIDADE'),
+('UNIDADE_MEDIDA', 'Massa (G, KG)', null, 'MASSA');
 
 create table pessoas (
     id serial not null primary key,
@@ -75,8 +101,10 @@ create table telefones (
     pessoa_id integer not null references pessoas(id),
     numero_com_ddd varchar(11) not null,
     eh_principal boolean default false not null,
+    modificado_as timestamp without time zone not null,
     unique (pessoa_id, numero_com_ddd)
 );
+create trigger set_modificado_as before update on telefones for each row execute procedure trigger_set_modificado_as();
 
 create table emails (
     id serial not null primary key,
@@ -105,7 +133,7 @@ create table usuarios (
 create trigger set_criado_as before insert on usuarios for each row execute procedure trigger_set_criado_as();
 
 insert into usuarios (pessoa_id, login, senha, ultima_mundaca_senha) values
-(1, 'lucas@tafarel.com.br', '$2b$12$brV46R/J0f/Ff2HyCH2BQOcYaJ1vNlqOYKA38vl2Pn3LEzL61LJwq', now());
+(1, 'lucas@tafarel.com.br', '$2b$12$KyKaNFWx4L7UAW95bqZPCuwSpaBxslgsfJMDjylQtJq0SaoDBRPb2', now());
 
 create table usuario_configuracoes (
     usuario_id integer not null references usuarios(id),
@@ -160,7 +188,7 @@ create table operacoes (
     deletado_as timestamp without time zone
 );
 create trigger set_criado_as before insert on operacoes for each row execute procedure trigger_set_criado_as();
-create trigger set_modificado_as before insert on operacoes for each row execute procedure trigger_set_modificado_as();
+create trigger set_modificado_as before update on operacoes for each row execute procedure trigger_set_modificado_as();
 
 create table operacao_variacoes(
     entidade_id integer not null references entidades(id),
@@ -295,25 +323,12 @@ create table lancamento_financeiros (
 create trigger set_criado_as before insert on lancamento_financeiros for each row execute procedure trigger_set_criado_as();
 
 -- Controle de Produtos / Estoque
--- g / ha
--- L / ha
 create table produtos (
     id serial not null primary key,
     tipo_id integer not null references tipos(id),
+    unidade_medida_id integer not null references tipos(id),
     nome varchar(100) not null,
-    descricao varchar,
-    quantidade integer not null,
-    unidade_medida varchar(3) not null
-);
-
--- Aplicar {quantidade}{unidade_medida} / {quantidade_por}{unidade_medida_por}
-create table produto_forma_aplicacoes (
-    id serial not null primary key,
-    produto_id integer not null references produtos(id),
-    quantidade integer not null,
-    unidade_medida varchar(3) not null,
-    quantidade_por integer not null,
-    unidade_medida_por varchar(3) not null
+    descricao varchar
 );
 
 create table estoques (
@@ -324,14 +339,15 @@ create table estoques (
 
 create table estoque_produtos (
     id serial not null primary key,
-    entidade_id integer not null references entidades(id),
-    duplicata_detalhe_id integer not null references duplicata_detalhes(id),
+    duplicata_detalhe_id integer references duplicata_detalhes(id),
     estoque_id integer not null references estoques(id),
     produto_id integer not null references produtos(id),
     quantidade integer not null,
     data date not null,
-    sinal smallint not null
+    sinal smallint not null,
+    criado_as timestamp without time zone not null
 );
+create trigger set_criado_as before insert on estoque_produtos for each row execute procedure trigger_set_criado_as();
 
 -- Clientes e Fornecedores
 create table clientes (
@@ -357,26 +373,26 @@ create table fazendas (
 create table safras (
     id serial not null primary key,
     entidade_id integer not null references entidades(id),
+    periodo_agricola_id integer not null references tipos(id),
+    sistema_manejo_id integer not null references tipos(id),
     fazenda_id integer not null references fazendas(id),
     centro_custo_id integer not null references centro_custos(id),
     produto_plantado_id integer not null references produtos(id),
     talhao varchar(50) not null,
     area_ha numeric(8, 2) not null,
     data_plantio date,
-    data_colheita date
+    data_colheita date,
+    peso_colhido integer
 );
 
+-- O uso é sempre dado por Hectar
 create table safra_uso_produtos (
     id serial not null primary key,
     safra_id integer not null references safras(id),
-    produto_forma_aplicacao_id integer not null references produto_forma_aplicacoes(id),
+    pratica_agricola_id integer not null references tipos(id),
     lancamento_baixa_estoque_id integer not null references estoque_produtos(id),
-    descricao text,
-    quantidade integer not null,
-    data date not null,
-    criado_as timestamp without time zone not null
+    descricao text
 );
-create trigger set_criado_as before insert on safra_uso_produtos for each row execute procedure trigger_set_criado_as();
 
 create table produto_valores (
     id serial not null primary key,

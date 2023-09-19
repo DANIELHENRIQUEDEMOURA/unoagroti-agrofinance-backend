@@ -25,7 +25,6 @@ pub mod pessoa;
 pub mod pessoa_fisica;
 pub mod pessoa_juridica;
 pub mod produto;
-pub mod produto_forma_aplicacao;
 pub mod produto_valor;
 pub mod safra;
 pub mod safra_uso_produto;

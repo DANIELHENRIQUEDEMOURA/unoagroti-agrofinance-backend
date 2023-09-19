@@ -1,4 +1,5 @@
 use crate::models::pessoa::NovaPessoa;
+use crate::models::telefone::{InfoNovoTelefone, NovoTelefone};
 use crate::models::usuario::{NovoUsuario, Usuario, UsuarioFE};
 use crate::models::usuario_configuracao::{NovaUsuarioConfiguracao, UsuarioConfiguracao};
 use crate::services::usuario::{hash_senha, ErroSalvar};
@@ -13,6 +14,7 @@ pub struct Criar {
     pub nome: String,
     pub login: String,
     pub senha: String,
+    pub telefone: Option<InfoNovoTelefone>,
 }
 
 #[derive(Message)]
@@ -28,6 +30,7 @@ pub struct Atualizar {
     pub nome: String,
     pub login: String,
     pub senha: String,
+    pub telefone: Option<InfoNovoTelefone>,
 }
 
 #[derive(Message)]
@@ -68,19 +71,38 @@ impl Handler<Criar> for DbActor {
                     data_nascimento: None,
                 },
             );
+            let pessoa = match pessoa {
+                Ok(pessoa) => pessoa,
+                Err(err) => return Err(ErroSalvar::OutroErro(err)),
+            };
 
-            match pessoa {
-                Ok(pessoa) => crate::services::usuario::criar(
-                    &mut t,
-                    NovoUsuario {
-                        pessoa_id: pessoa.id,
-                        login: info.login,
-                        senha: crate::services::usuario::hash_senha(info.senha),
-                        ultima_mundaca_senha: chrono::offset::Utc::now().naive_utc(),
-                    },
-                ),
-                Err(err) => Err(ErroSalvar::OutroErro(err)),
-            }
+            let _ = match info.telefone {
+                Some(telefone) => {
+                    let telefone = crate::services::telefone::salvar(
+                        &mut t,
+                        NovoTelefone {
+                            pessoa_id: pessoa.id,
+                            numero_com_ddd: telefone.numero_com_ddd,
+                            eh_principal: telefone.eh_principal,
+                        },
+                    );
+                    let _ = match telefone {
+                        Ok(telefone) => telefone,
+                        Err(err) => return Err(ErroSalvar::OutroErro(err)),
+                    };
+                }
+                None => {}
+            };
+
+            crate::services::usuario::criar(
+                &mut t,
+                NovoUsuario {
+                    pessoa_id: pessoa.id,
+                    login: info.login,
+                    senha: crate::services::usuario::hash_senha(info.senha),
+                    ultima_mundaca_senha: chrono::offset::Utc::now().naive_utc(),
+                },
+            )
         })
     }
 }
@@ -111,6 +133,24 @@ impl Handler<Atualizar> for DbActor {
             let mut pessoa = match pessoa {
                 Ok(pessoa) => pessoa,
                 Err(err) => return Err(ErroSalvar::OutroErro(err)),
+            };
+
+            let _ = match info.telefone {
+                Some(telefone) => {
+                    let telefone = crate::services::telefone::salvar(
+                        &mut t,
+                        NovoTelefone {
+                            pessoa_id: pessoa.id,
+                            numero_com_ddd: telefone.numero_com_ddd,
+                            eh_principal: telefone.eh_principal,
+                        },
+                    );
+                    let _ = match telefone {
+                        Ok(telefone) => telefone,
+                        Err(err) => return Err(ErroSalvar::OutroErro(err)),
+                    };
+                }
+                None => {}
             };
 
             pessoa.nome = info.nome.clone();

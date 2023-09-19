@@ -34,6 +34,8 @@ pub fn atualizar(
         .set((
             dsl::entidade_id.eq(safra.entidade_id),
             dsl::fazenda_id.eq(safra.fazenda_id),
+            dsl::sistema_manejo_id.eq(safra.sistema_manejo_id),
+            dsl::periodo_agricola_id.eq(safra.periodo_agricola_id),
             dsl::centro_custo_id.eq(safra.centro_custo_id),
             dsl::produto_plantado_id.eq(safra.produto_plantado_id),
             dsl::talhao.eq(safra.talhao),

@@ -13,11 +13,14 @@ use crate::actors::usuario::{
     UsuarioConfiguracaoSalvar,
 };
 
+use crate::models::telefone::InfoNovoTelefone;
+
 #[derive(Deserialize)]
 struct InfoNovo {
     nome: String,
     login: String,
     senha: String,
+    telefone: Option<InfoNovoTelefone>,
 }
 
 #[derive(Deserialize)]
@@ -26,6 +29,7 @@ struct InfoAtualizar {
     nome: String,
     login: String,
     senha: String,
+    telefone: Option<InfoNovoTelefone>,
 }
 
 #[derive(Deserialize)]
@@ -42,8 +46,17 @@ async fn criar(info: web::Json<InfoNovo>, state: Data<AppState>) -> impl Respond
     let nome = info.nome.clone();
     let login = info.login.clone();
     let senha = info.senha.clone();
+    let telefone = info.telefone.clone();
 
-    match db.send(UsuarioCriar { nome, login, senha }).await {
+    match db
+        .send(UsuarioCriar {
+            nome,
+            login,
+            senha,
+            telefone,
+        })
+        .await
+    {
         Ok(Ok(usuario)) => HttpResponse::Ok().json(usuario),
         Ok(Err(error)) => match error {
             crate::services::usuario::ErroSalvar::NomeDeUsuarioEmUso => {
@@ -76,6 +89,7 @@ async fn atualizar(info: web::Json<InfoAtualizar>, state: Data<AppState>) -> imp
     let nome = info.nome.clone();
     let login = info.login.clone();
     let senha = info.senha.clone();
+    let telefone = info.telefone.clone();
 
     match db
         .send(UsuarioAtualizar {
@@ -83,6 +97,7 @@ async fn atualizar(info: web::Json<InfoAtualizar>, state: Data<AppState>) -> imp
             nome,
             login,
             senha,
+            telefone,
         })
         .await
     {

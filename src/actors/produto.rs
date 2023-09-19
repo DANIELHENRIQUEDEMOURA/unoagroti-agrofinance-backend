@@ -1,4 +1,7 @@
-use crate::models::produto::{NovoProduto, Produto};
+use crate::models::{
+    produto::{NovoProduto, Produto},
+    tipo::Tipo,
+};
 use actix::{Handler, Message};
 use diesel::prelude::*;
 
@@ -8,10 +11,9 @@ use super::db::DbActor;
 #[rtype(result = "QueryResult<Produto>")]
 pub struct Criar {
     pub tipo_id: i32,
+    pub unidade_medida_id: i32,
     pub nome: String,
     pub descricao: Option<String>,
-    pub quantidade: i32,
-    pub unidade_medida: String,
 }
 
 #[derive(Message)]
@@ -25,15 +27,28 @@ pub struct Pegar {
 pub struct Atualizar {
     pub id: i32,
     pub tipo_id: i32,
+    pub unidade_medida_id: i32,
     pub nome: String,
     pub descricao: Option<String>,
-    pub quantidade: i32,
-    pub unidade_medida: String,
 }
 
 #[derive(Message)]
 #[rtype(result = "QueryResult<Vec<Produto>>")]
 pub struct Listar {}
+
+#[derive(Message)]
+#[rtype(result = "QueryResult<Vec<Produto>>")]
+pub struct ListarDoTipo {
+    pub tipo: String,
+}
+
+#[derive(Message)]
+#[rtype(result = "QueryResult<Vec<Tipo>>")]
+pub struct ListarTipos {}
+
+#[derive(Message)]
+#[rtype(result = "QueryResult<Vec<Tipo>>")]
+pub struct ListarUnidadesMedida {}
 
 impl Handler<Criar> for DbActor {
     type Result = QueryResult<Produto>;
@@ -44,10 +59,9 @@ impl Handler<Criar> for DbActor {
             &mut conn,
             NovoProduto {
                 tipo_id: info.tipo_id,
+                unidade_medida_id: info.unidade_medida_id,
                 nome: info.nome,
                 descricao: info.descricao,
-                quantidade: info.quantidade,
-                unidade_medida: info.unidade_medida,
             },
         )
     }
@@ -72,10 +86,9 @@ impl Handler<Atualizar> for DbActor {
             Produto {
                 id: info.id,
                 tipo_id: info.tipo_id,
+                unidade_medida_id: info.unidade_medida_id,
                 nome: info.nome,
                 descricao: info.descricao,
-                quantidade: info.quantidade,
-                unidade_medida: info.unidade_medida,
             },
         )
     }
@@ -87,5 +100,39 @@ impl Handler<Listar> for DbActor {
     fn handle(&mut self, _: Listar, _: &mut Self::Context) -> Self::Result {
         let mut conn = self.0.get().expect("Unable to get a connection");
         crate::services::produto::listar(&mut conn)
+    }
+}
+
+impl Handler<ListarDoTipo> for DbActor {
+    type Result = QueryResult<Vec<Produto>>;
+
+    fn handle(&mut self, info: ListarDoTipo, _: &mut Self::Context) -> Self::Result {
+        let mut conn = self.0.get().expect("Unable to get a connection");
+        let tipo = crate::services::tipo::pegar_pelo_tipo_chave(
+            &mut conn,
+            "PRODUTO_TIPO".to_string(),
+            info.tipo.clone(),
+        );
+        let tipo = crate::match_ok_return_err!(tipo);
+
+        crate::services::produto::listar_do_tipo(&mut conn, tipo.id)
+    }
+}
+
+impl Handler<ListarTipos> for DbActor {
+    type Result = QueryResult<Vec<Tipo>>;
+
+    fn handle(&mut self, _: ListarTipos, _: &mut Self::Context) -> Self::Result {
+        let mut conn = self.0.get().expect("Unable to get a connection");
+        crate::services::tipo::listar(&mut conn, "PRODUTO_TIPO".to_string())
+    }
+}
+
+impl Handler<ListarUnidadesMedida> for DbActor {
+    type Result = QueryResult<Vec<Tipo>>;
+
+    fn handle(&mut self, _: ListarUnidadesMedida, _: &mut Self::Context) -> Self::Result {
+        let mut conn = self.0.get().expect("Unable to get a connection");
+        crate::services::tipo::listar(&mut conn, "UNIDADE_MEDIDA".to_string())
     }
 }

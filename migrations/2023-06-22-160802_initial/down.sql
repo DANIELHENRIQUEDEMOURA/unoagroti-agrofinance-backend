@@ -29,8 +29,6 @@ drop table estoque_produtos;
 
 drop table estoques;
 
-drop table produto_forma_aplicacoes;
-
 drop table produtos;
 
 drop table lancamento_financeiros;

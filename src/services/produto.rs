@@ -35,10 +35,9 @@ pub fn atualizar(
         .filter(dsl::id.eq(produto.id))
         .set((
             dsl::tipo_id.eq(produto.tipo_id),
+            dsl::unidade_medida_id.eq(produto.unidade_medida_id),
             dsl::nome.eq(produto.nome),
             dsl::descricao.eq(produto.descricao),
-            dsl::quantidade.eq(produto.quantidade),
-            dsl::unidade_medida.eq(produto.unidade_medida),
         ))
         .get_result::<Produto>(conn)
 }
@@ -46,5 +45,15 @@ pub fn atualizar(
 pub fn listar(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
 ) -> QueryResult<Vec<Produto>> {
-    dsl::produtos.get_results::<Produto>(conn)
+    dsl::produtos.order(dsl::nome).get_results::<Produto>(conn)
+}
+
+pub fn listar_do_tipo(
+    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+    tipo_id: i32,
+) -> QueryResult<Vec<Produto>> {
+    dsl::produtos
+        .filter(dsl::tipo_id.eq(tipo_id))
+        .order(dsl::nome)
+        .get_results::<Produto>(conn)
 }

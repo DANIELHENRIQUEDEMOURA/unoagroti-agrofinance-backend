@@ -14,11 +14,14 @@ use crate::{
 
 use super::current_timestamp;
 
-const TIPOS_VALIDOS: [&str; 4] = [
+const TIPOS_VALIDOS: [&str; 7] = [
     "FORMA_PAGAMENTO",
     "PRODUTO_TIPO",
-    "PRODUTO_FONTE_VALOR",
+    "PERIODO_AGRICOLA",
+    "SISTEMA_MANEJO",
+    "PRATICAS_AGRICOLAS",
     "OPERACAO_FORMA_GERAR_NUMERACAO",
+    "UNIDADE_MEDIDA",
 ];
 
 pub enum ErroSalvar {
@@ -104,6 +107,7 @@ pub fn atualizar(
         .set((
             dsl::tipo.eq(tipo.tipo),
             dsl::nome.eq(tipo.nome),
+            dsl::descricao.eq(tipo.descricao),
             dsl::chave.eq(tipo.chave),
             dsl::deletado_as.eq(tipo.deletado_as),
         ))
@@ -121,8 +125,18 @@ pub fn inativar(
         .get_result::<Tipo>(conn)
 }
 
-pub fn listar(
+pub fn listar_todos(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
 ) -> QueryResult<Vec<Tipo>> {
-    dsl::tipos.get_results::<Tipo>(conn)
+    dsl::tipos.order(dsl::nome).get_results::<Tipo>(conn)
+}
+
+pub fn listar(
+    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+    tipo: String,
+) -> QueryResult<Vec<Tipo>> {
+    dsl::tipos
+        .filter(dsl::tipo.eq(tipo))
+        .order(dsl::nome)
+        .get_results::<Tipo>(conn)
 }

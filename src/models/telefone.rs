@@ -9,6 +9,7 @@ pub struct Telefone {
     pub pessoa_id: i32,
     pub numero_com_ddd: String,
     pub eh_principal: bool,
+    pub modificado_as: chrono::NaiveDateTime,
 }
 
 #[derive(Debug, Clone, Insertable, Serialize, Deserialize)]
@@ -16,5 +17,11 @@ pub struct Telefone {
 pub struct NovoTelefone {
     pub pessoa_id: i32,
     pub numero_com_ddd: String,
-    pub eh_principal: Option<bool>,
+    pub eh_principal: bool,
+}
+
+#[derive(Clone, Deserialize)]
+pub struct InfoNovoTelefone {
+    pub numero_com_ddd: String,
+    pub eh_principal: bool,
 }

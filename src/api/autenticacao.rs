@@ -41,7 +41,7 @@ async fn entrar(
 
                 HttpResponse::Ok().json(info_sessao)
             }
-            None => HttpResponse::Unauthorized().finish(),
+            None => HttpResponse::BadRequest().body("Credenciais inválidas"),
         },
         _ => HttpResponse::InternalServerError().finish(),
     }

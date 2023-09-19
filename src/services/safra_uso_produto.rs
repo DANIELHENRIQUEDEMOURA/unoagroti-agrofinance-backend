@@ -35,11 +35,9 @@ pub fn atualizar(
         .filter(dsl::id.eq(safra_uso_produto.id))
         .set((
             dsl::safra_id.eq(safra_uso_produto.safra_id),
-            dsl::produto_forma_aplicacao_id.eq(safra_uso_produto.produto_forma_aplicacao_id),
+            dsl::pratica_agricola_id.eq(safra_uso_produto.pratica_agricola_id),
             dsl::lancamento_baixa_estoque_id.eq(safra_uso_produto.lancamento_baixa_estoque_id),
             dsl::descricao.eq(safra_uso_produto.descricao),
-            dsl::quantidade.eq(safra_uso_produto.quantidade),
-            dsl::data.eq(safra_uso_produto.data),
         ))
         .get_result::<SafraUsoProduto>(conn)
 }
@@ -55,6 +53,11 @@ pub fn deletar(
 
 pub fn listar(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+    safra_id: i32,
+    pratica_agricola_id: i32,
 ) -> QueryResult<Vec<SafraUsoProduto>> {
-    dsl::safra_uso_produtos.get_results::<SafraUsoProduto>(conn)
+    dsl::safra_uso_produtos
+        .filter(dsl::safra_id.eq(safra_id))
+        .filter(dsl::pratica_agricola_id.eq(pratica_agricola_id))
+        .get_results::<SafraUsoProduto>(conn)
 }

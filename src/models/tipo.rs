@@ -8,6 +8,7 @@ pub struct Tipo {
     pub id: i32,
     pub tipo: String,
     pub nome: String,
+    pub descricao: Option<String>,
     pub chave: Option<String>,
     pub deletado_as: Option<chrono::NaiveDateTime>,
 }
@@ -17,6 +18,7 @@ pub struct Tipo {
 pub struct NovoTipo<'a> {
     pub tipo: &'a str,
     pub nome: &'a str,
+    pub descricao: Option<&'a str>,
     pub chave: Option<&'a str>,
 }
 
@@ -26,6 +28,7 @@ pub struct AtualizarTipo<'a> {
     pub id: i32,
     pub tipo: &'a str,
     pub nome: &'a str,
+    pub descricao: Option<&'a str>,
     pub chave: Option<&'a str>,
     pub deletado_as: Option<chrono::NaiveDateTime>,
 }

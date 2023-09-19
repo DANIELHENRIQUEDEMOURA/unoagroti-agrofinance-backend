@@ -24,9 +24,13 @@ async fn main() -> std::io::Result<()> {
         .await
         .unwrap();
 
+    println!("Redis OK!");
+
     let db_url = std::env::var("DATABASE_URL").expect("Error retrieving the database url");
     let pool = db::connection::get_pool(&db_url);
     let db_addr = actix::SyncArbiter::start(5, move || actors::db::DbActor(pool.clone()));
+
+    println!("Postgres OK!");
 
     let app_state = actix_web::web::Data::new(actors::AppState {
         db: db_addr.clone(),
@@ -70,18 +74,32 @@ async fn main() -> std::io::Result<()> {
             .service(api::conta::listar)
             .service(api::estado::criar)
             .service(api::estado::listar)
+            .service(api::estoque::atualizar)
+            .service(api::estoque::criar)
+            .service(api::estoque::listar)
+            .service(api::estoque::pegar)
             .service(api::fazenda::criar)
+            .service(api::fazenda::atualizar)
+            .service(api::fazenda::listar_responsaveis)
             .service(api::fazenda::listar)
             .service(api::fazenda::pegar)
             .service(api::operacao::criar)
             .service(api::operacao::listar)
             .service(api::produto::atualizar)
+            .service(api::pratica_agricola::listar)
+            .service(api::pratica_agricola::pegar)
             .service(api::produto::criar)
             .service(api::produto::listar)
+            .service(api::produto::listar_tipos)
             .service(api::produto::pegar)
+            .service(api::safra::listar_sistemas_manejo)
+            .service(api::safra::listar_periodo_agricolas)
             .service(api::safra::criar)
+            .service(api::safra::atualizar)
             .service(api::safra::listar)
             .service(api::safra::pegar)
+            .service(api::safra::listar_produtos_usados_atravez_da_pratica_agricola)
+            .service(api::produto::listar_para_plantar)
             .service(api::tipo::atualizar)
             .service(api::tipo::criar)
             .service(api::tipo::listar)

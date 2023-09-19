@@ -1,6 +1,7 @@
 use diesel::{
     prelude::*,
     r2d2::{ConnectionManager, PooledConnection},
+    result::Error as DieselError,
     PgConnection, QueryResult, RunQueryDsl,
 };
 
@@ -9,36 +10,34 @@ use crate::{
     models::telefone::{NovoTelefone, Telefone},
 };
 
-pub fn criar(
+pub fn pegar_pelo_numero_pessoa_id(
+    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+    pessoa_id: i32,
+    numero_com_ddd: String,
+) -> QueryResult<Telefone> {
+    dsl::telefones
+        .filter(dsl::pessoa_id.eq(pessoa_id))
+        .filter(dsl::numero_com_ddd.eq(numero_com_ddd))
+        .get_result::<Telefone>(conn)
+}
+
+pub fn salvar(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
     telefone: NovoTelefone,
 ) -> QueryResult<Telefone> {
-    diesel::insert_into(dsl::telefones)
-        .values(telefone)
-        .get_result::<Telefone>(conn)
-}
+    let telefone_salvo =
+        pegar_pelo_numero_pessoa_id(conn, telefone.pessoa_id, telefone.numero_com_ddd.clone());
 
-pub fn pegar(
-    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
-    id: i32,
-) -> QueryResult<Telefone> {
-    dsl::telefones
-        .filter(dsl::id.eq(id))
-        .get_result::<Telefone>(conn)
-}
-
-pub fn atualizar(
-    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
-    telefone: Telefone,
-) -> QueryResult<Telefone> {
-    diesel::update(dsl::telefones)
-        .filter(dsl::id.eq(telefone.id))
-        .set((
-            dsl::pessoa_id.eq(telefone.pessoa_id),
-            dsl::numero_com_ddd.eq(telefone.numero_com_ddd),
-            dsl::eh_principal.eq(telefone.eh_principal),
-        ))
-        .get_result::<Telefone>(conn)
+    match telefone_salvo {
+        Ok(telefone_salvo) => diesel::update(dsl::telefones)
+            .filter(dsl::id.eq(telefone_salvo.id))
+            .set((dsl::eh_principal.eq(telefone.eh_principal),))
+            .get_result::<Telefone>(conn),
+        Err(DieselError::NotFound) => diesel::insert_into(dsl::telefones)
+            .values(telefone)
+            .get_result::<Telefone>(conn),
+        err => err,
+    }
 }
 
 pub fn deletar(
@@ -48,10 +47,4 @@ pub fn deletar(
     diesel::delete(dsl::telefones)
         .filter(dsl::id.eq(id))
         .get_result::<Telefone>(conn)
-}
-
-pub fn listar(
-    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
-) -> QueryResult<Vec<Telefone>> {
-    dsl::telefones.get_results::<Telefone>(conn)
 }

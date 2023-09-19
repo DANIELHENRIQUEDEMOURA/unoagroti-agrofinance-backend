@@ -49,8 +49,11 @@ pub fn deletar(
         .get_result::<Estoque>(conn)
 }
 
-pub fn listar(
+pub fn listar_da_entidade(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+    entidade_id: i32,
 ) -> QueryResult<Vec<Estoque>> {
-    dsl::estoques.get_results::<Estoque>(conn)
+    dsl::estoques
+        .filter(dsl::entidade_id.eq(entidade_id))
+        .get_results::<Estoque>(conn)
 }

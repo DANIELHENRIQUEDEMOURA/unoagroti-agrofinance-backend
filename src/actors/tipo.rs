@@ -10,6 +10,7 @@ use super::db::DbActor;
 pub struct Criar {
     pub tipo: String,
     pub nome: String,
+    pub descricao: Option<String>,
     pub chave: Option<String>,
 }
 
@@ -25,6 +26,7 @@ pub struct Atualizar {
     pub id: i32,
     pub tipo: String,
     pub nome: String,
+    pub descricao: Option<String>,
     pub chave: Option<String>,
 }
 
@@ -36,7 +38,13 @@ pub struct Inativar {
 
 #[derive(Message)]
 #[rtype(result = "QueryResult<Vec<Tipo>>")]
-pub struct Listar {}
+pub struct Listar {
+    pub tipo: String,
+}
+
+#[derive(Message)]
+#[rtype(result = "QueryResult<Vec<Tipo>>")]
+pub struct ListarTodos {}
 
 impl Handler<Criar> for DbActor {
     type Result = Result<Tipo, ErroSalvar>;
@@ -48,6 +56,7 @@ impl Handler<Criar> for DbActor {
             NovoTipo {
                 tipo: &info.tipo,
                 nome: &info.nome,
+                descricao: info.descricao.as_deref(),
                 chave: info.chave.as_deref(),
             },
         )
@@ -74,6 +83,7 @@ impl Handler<Atualizar> for DbActor {
                 id: info.id,
                 tipo: &info.tipo,
                 nome: &info.nome,
+                descricao: info.descricao.as_deref(),
                 chave: info.chave.as_deref(),
                 deletado_as: None,
             },
@@ -93,8 +103,17 @@ impl Handler<Inativar> for DbActor {
 impl Handler<Listar> for DbActor {
     type Result = QueryResult<Vec<Tipo>>;
 
-    fn handle(&mut self, _: Listar, _: &mut Self::Context) -> Self::Result {
+    fn handle(&mut self, info: Listar, _: &mut Self::Context) -> Self::Result {
         let mut conn = self.0.get().expect("Unable to get a connection");
-        crate::services::tipo::listar(&mut conn)
+        crate::services::tipo::listar(&mut conn, info.tipo.clone())
+    }
+}
+
+impl Handler<ListarTodos> for DbActor {
+    type Result = QueryResult<Vec<Tipo>>;
+
+    fn handle(&mut self, _: ListarTodos, _: &mut Self::Context) -> Self::Result {
+        let mut conn = self.0.get().expect("Unable to get a connection");
+        crate::services::tipo::listar_todos(&mut conn)
     }
 }
