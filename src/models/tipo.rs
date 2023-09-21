@@ -9,7 +9,9 @@ pub struct Tipo {
     pub tipo: String,
     pub nome: String,
     pub descricao: Option<String>,
+    pub caminho_arquivo: Option<String>,
     pub chave: Option<String>,
+    pub ordem: Option<i32>,
     pub deletado_as: Option<chrono::NaiveDateTime>,
 }
 
@@ -19,7 +21,9 @@ pub struct NovoTipo<'a> {
     pub tipo: &'a str,
     pub nome: &'a str,
     pub descricao: Option<&'a str>,
+    pub caminho_arquivo: Option<&'a str>,
     pub chave: Option<&'a str>,
+    pub ordem: Option<i32>,
 }
 
 #[derive(Debug, Clone, Insertable, Serialize, Deserialize)]
@@ -29,6 +33,8 @@ pub struct AtualizarTipo<'a> {
     pub tipo: &'a str,
     pub nome: &'a str,
     pub descricao: Option<&'a str>,
+    pub caminho_arquivo: Option<&'a str>,
     pub chave: Option<&'a str>,
+    pub ordem: Option<i32>,
     pub deletado_as: Option<chrono::NaiveDateTime>,
 }

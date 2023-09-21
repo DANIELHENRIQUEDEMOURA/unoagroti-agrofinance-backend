@@ -22,3 +22,5 @@ Cargo.lock
 .env*
 translate-api-req-res/*
 !translate-api-req-res/index.py
+static/*
+!static/.keep

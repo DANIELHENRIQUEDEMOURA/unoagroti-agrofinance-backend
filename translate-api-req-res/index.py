@@ -32,6 +32,9 @@ def monta_struct(conteudo: str, remover_pub = False):
 
     list_campos = conteudo[conteudo.find('\n'):].replace(' ', '').replace(',', '').replace('}', '').split()
     for campo in list_campos:
+        if campo.startswith('#'):
+            continue
+
         n, t = campo.split(':', 1)
 
         eh_lista = False

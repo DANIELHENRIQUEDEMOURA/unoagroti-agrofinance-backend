@@ -6,7 +6,10 @@ use diesel::{
 
 use crate::{
     db::schema::fornecedores::dsl,
-    models::fornecedor::{Fornecedor, NovoFornecedor},
+    db::schema::fornecedores::table as tabela_fornecedores,
+    db::schema::pessoas::dsl as dsl_pessoa,
+    db::schema::pessoas::table as tabela_pessoas,
+    models::fornecedor::{Fornecedor, FornecedorFE, NovoFornecedor},
 };
 
 pub fn criar(
@@ -54,4 +57,13 @@ pub fn listar(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
 ) -> QueryResult<Vec<Fornecedor>> {
     dsl::fornecedores.get_results::<Fornecedor>(conn)
+}
+
+pub fn listar_fe(
+    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+) -> QueryResult<Vec<FornecedorFE>> {
+    tabela_fornecedores
+        .inner_join(tabela_pessoas)
+        .select((dsl::id, dsl_pessoa::nome))
+        .get_results::<FornecedorFE>(conn)
 }

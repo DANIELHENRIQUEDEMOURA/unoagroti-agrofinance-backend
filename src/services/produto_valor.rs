@@ -36,7 +36,6 @@ pub fn atualizar(
         .set((
             dsl::usuario_id.eq(produto_valor.usuario_id),
             dsl::produto_id.eq(produto_valor.produto_id),
-            dsl::fonte_valor_id.eq(produto_valor.fonte_valor_id),
             dsl::cliente_id.eq(produto_valor.cliente_id),
             dsl::fornecedor_id.eq(produto_valor.fornecedor_id),
             dsl::valor.eq(produto_valor.valor),
@@ -56,6 +55,10 @@ pub fn deletar(
 
 pub fn listar(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+    produto_id: i32,
 ) -> QueryResult<Vec<ProdutoValor>> {
-    dsl::produto_valores.get_results::<ProdutoValor>(conn)
+    dsl::produto_valores
+        .order((dsl::data.desc(), dsl::valor))
+        .filter(dsl::produto_id.eq(produto_id))
+        .get_results::<ProdutoValor>(conn)
 }

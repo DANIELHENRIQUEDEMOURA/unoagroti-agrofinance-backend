@@ -14,7 +14,9 @@ struct InfoNovo {
     tipo: String,
     nome: String,
     descricao: Option<String>,
+    caminho_arquivo: Option<String>,
     chave: Option<String>,
+    ordem: Option<i32>,
 }
 
 #[derive(Deserialize)]
@@ -23,7 +25,9 @@ struct InfoAtualizar {
     tipo: String,
     nome: String,
     descricao: Option<String>,
+    caminho_arquivo: Option<String>,
     chave: Option<String>,
+    ordem: Option<i32>,
 }
 
 // ResType: Tipo
@@ -34,6 +38,7 @@ async fn criar(info: web::Json<InfoNovo>, state: Data<AppState>) -> impl Respond
     let tipo = info.tipo.clone();
     let nome = info.nome.clone();
     let descricao = info.descricao.clone();
+    let caminho_arquivo = info.caminho_arquivo.clone();
     let chave = info.chave.clone();
 
     match db
@@ -41,7 +46,9 @@ async fn criar(info: web::Json<InfoNovo>, state: Data<AppState>) -> impl Respond
             tipo,
             nome,
             descricao,
+            caminho_arquivo,
             chave,
+            ordem: info.ordem,
         })
         .await
     {
@@ -71,6 +78,7 @@ async fn atualizar(info: web::Json<InfoAtualizar>, state: Data<AppState>) -> imp
     let tipo = info.tipo.clone();
     let nome = info.nome.clone();
     let descricao = info.descricao.clone();
+    let caminho_arquivo = info.caminho_arquivo.clone();
     let chave = info.chave.clone();
 
     match db
@@ -79,7 +87,9 @@ async fn atualizar(info: web::Json<InfoAtualizar>, state: Data<AppState>) -> imp
             tipo,
             nome,
             descricao,
+            caminho_arquivo,
             chave,
+            ordem: info.ordem,
         })
         .await
     {

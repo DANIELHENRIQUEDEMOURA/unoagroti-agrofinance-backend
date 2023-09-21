@@ -8,6 +8,7 @@ pub mod contas_a_pagar;
 pub mod estado;
 pub mod estoque;
 pub mod fazenda;
+pub mod fornecedor;
 pub mod municipio;
 pub mod operacao;
 pub mod pratica_agricola;

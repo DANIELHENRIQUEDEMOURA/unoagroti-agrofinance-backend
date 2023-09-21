@@ -1,4 +1,4 @@
-use crate::models::safra::NovaSafra;
+use crate::models::safra::{NovaSafra, SafraFE};
 use crate::models::{centro_custo::NovoCentroCusto, safra::Safra};
 
 use actix::{Handler, Message};
@@ -36,7 +36,7 @@ pub struct Atualizar {
 }
 
 #[derive(Message)]
-#[rtype(result = "QueryResult<Safra>")]
+#[rtype(result = "QueryResult<SafraFE>")]
 pub struct Pegar {
     pub id: i32,
 }
@@ -118,11 +118,11 @@ impl Handler<Atualizar> for DbActor {
 }
 
 impl Handler<Pegar> for DbActor {
-    type Result = QueryResult<Safra>;
+    type Result = QueryResult<SafraFE>;
 
     fn handle(&mut self, info: Pegar, _: &mut Self::Context) -> Self::Result {
         let mut conn = self.0.get().expect("Unable to get a connection");
-        crate::services::safra::pegar(&mut conn, info.id)
+        crate::services::safra::pegar_fe(&mut conn, info.id)
     }
 }
 

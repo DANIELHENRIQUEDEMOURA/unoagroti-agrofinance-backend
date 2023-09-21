@@ -121,14 +121,13 @@ async fn atualizar(
     }
 }
 
-// ResType: Safra
+// ResType: SafraFE
 #[get("/safra/{id}")]
 async fn pegar(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
 
     match db.send(SafraPegar { id: *id }).await {
         Ok(Ok(safra)) => HttpResponse::Ok().json(safra),
-        Ok(Err(error)) => HttpResponse::BadRequest().json(format!("{}", error)),
         _ => HttpResponse::InternalServerError().json("Something went wrong"),
     }
 }

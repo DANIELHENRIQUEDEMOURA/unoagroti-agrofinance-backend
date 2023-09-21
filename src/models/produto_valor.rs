@@ -8,7 +8,6 @@ pub struct ProdutoValor {
     pub id: i32,
     pub usuario_id: i32,
     pub produto_id: i32,
-    pub fonte_valor_id: i32,
     pub cliente_id: Option<i32>,
     pub fornecedor_id: Option<i32>,
     pub valor: bigdecimal::BigDecimal,
@@ -20,7 +19,6 @@ pub struct ProdutoValor {
 pub struct NovoProdutoValor {
     pub usuario_id: i32,
     pub produto_id: i32,
-    pub fonte_valor_id: i32,
     pub cliente_id: Option<i32>,
     pub fornecedor_id: Option<i32>,
     pub valor: bigdecimal::BigDecimal,

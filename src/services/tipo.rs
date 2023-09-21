@@ -108,7 +108,9 @@ pub fn atualizar(
             dsl::tipo.eq(tipo.tipo),
             dsl::nome.eq(tipo.nome),
             dsl::descricao.eq(tipo.descricao),
+            dsl::caminho_arquivo.eq(tipo.caminho_arquivo),
             dsl::chave.eq(tipo.chave),
+            dsl::ordem.eq(tipo.ordem),
             dsl::deletado_as.eq(tipo.deletado_as),
         ))
         .get_result::<Tipo>(conn)
@@ -128,7 +130,9 @@ pub fn inativar(
 pub fn listar_todos(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
 ) -> QueryResult<Vec<Tipo>> {
-    dsl::tipos.order(dsl::nome).get_results::<Tipo>(conn)
+    dsl::tipos
+        .order((dsl::ordem, dsl::nome))
+        .get_results::<Tipo>(conn)
 }
 
 pub fn listar(
@@ -137,6 +141,6 @@ pub fn listar(
 ) -> QueryResult<Vec<Tipo>> {
     dsl::tipos
         .filter(dsl::tipo.eq(tipo))
-        .order(dsl::nome)
+        .order((dsl::ordem, dsl::nome))
         .get_results::<Tipo>(conn)
 }

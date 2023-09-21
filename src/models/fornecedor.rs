@@ -18,3 +18,10 @@ pub struct NovoFornecedor {
     pub inscricao_estadual: Option<String>,
     pub inscricao_municipal: Option<String>,
 }
+
+#[derive(Debug, Clone, Queryable, Serialize, Deserialize)]
+#[diesel(table_name = fornecedores)]
+pub struct FornecedorFE {
+    pub id: i32,
+    pub nome: String,
+}

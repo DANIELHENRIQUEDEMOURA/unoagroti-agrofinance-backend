@@ -11,7 +11,9 @@ pub struct Criar {
     pub tipo: String,
     pub nome: String,
     pub descricao: Option<String>,
+    pub caminho_arquivo: Option<String>,
     pub chave: Option<String>,
+    pub ordem: Option<i32>,
 }
 
 #[derive(Message)]
@@ -27,7 +29,9 @@ pub struct Atualizar {
     pub tipo: String,
     pub nome: String,
     pub descricao: Option<String>,
+    pub caminho_arquivo: Option<String>,
     pub chave: Option<String>,
+    pub ordem: Option<i32>,
 }
 
 #[derive(Message)]
@@ -57,7 +61,9 @@ impl Handler<Criar> for DbActor {
                 tipo: &info.tipo,
                 nome: &info.nome,
                 descricao: info.descricao.as_deref(),
+                caminho_arquivo: info.caminho_arquivo.as_deref(),
                 chave: info.chave.as_deref(),
+                ordem: info.ordem,
             },
         )
     }
@@ -84,7 +90,9 @@ impl Handler<Atualizar> for DbActor {
                 tipo: &info.tipo,
                 nome: &info.nome,
                 descricao: info.descricao.as_deref(),
+                caminho_arquivo: info.caminho_arquivo.as_deref(),
                 chave: info.chave.as_deref(),
+                ordem: info.ordem,
                 deletado_as: None,
             },
         )

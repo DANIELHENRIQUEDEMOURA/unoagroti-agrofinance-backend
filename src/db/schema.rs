@@ -361,7 +361,6 @@ diesel::table! {
         id -> Int4,
         usuario_id -> Int4,
         produto_id -> Int4,
-        fonte_valor_id -> Int4,
         cliente_id -> Nullable<Int4>,
         fornecedor_id -> Nullable<Int4>,
         valor -> Numeric,
@@ -422,7 +421,9 @@ diesel::table! {
         tipo -> Varchar,
         nome -> Varchar,
         descricao -> Nullable<Text>,
+        caminho_arquivo -> Nullable<Varchar>,
         chave -> Nullable<Varchar>,
+        ordem -> Nullable<Int4>,
         deletado_as -> Nullable<Timestamp>,
     }
 }
@@ -507,7 +508,6 @@ diesel::joinable!(pessoa_juridicas -> pessoas (pessoa_id));
 diesel::joinable!(produto_valores -> clientes (cliente_id));
 diesel::joinable!(produto_valores -> fornecedores (fornecedor_id));
 diesel::joinable!(produto_valores -> produtos (produto_id));
-diesel::joinable!(produto_valores -> tipos (fonte_valor_id));
 diesel::joinable!(produto_valores -> usuarios (usuario_id));
 diesel::joinable!(safra_uso_produtos -> estoque_produtos (lancamento_baixa_estoque_id));
 diesel::joinable!(safra_uso_produtos -> safras (safra_id));

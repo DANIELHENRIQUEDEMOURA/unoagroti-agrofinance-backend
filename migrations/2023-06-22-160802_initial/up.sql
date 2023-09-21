@@ -31,45 +31,40 @@ create table municipios (
 
 create table tipos (
     id serial not null primary key,
-    -- FORMA_PAGAMENTO | PRODUTO_TIPO | PRODUTO_FONTE_VALOR | OPERACAO_FORMA_GERAR_NUMERACAO | UNIDADE_MEDIDA
     tipo varchar(50) not null,
     nome varchar(50) not null,
     descricao text,
+    caminho_arquivo varchar(100),
     chave varchar(30),
+    ordem integer,
     deletado_as timestamp without time zone
 );
 create unique index uk_tipos_tipo_chave on tipos (tipo, chave) where chave is not null;
 
-insert into tipos (tipo, nome, descricao, chave) values
-('FORMA_PAGAMENTO', 'Dinheiro', null, 'DINHEIRO'),
-('PRODUTO_TIPO', 'Adubo', null, null),
-('PRODUTO_TIPO', 'Semente', null, 'SEMENTE'),
-('PERIODO_AGRICOLA', 'Plantio de Primavera', null, null),
-('PERIODO_AGRICOLA', 'Plantio de Verão', null, null),
-('PERIODO_AGRICOLA', 'Plantio de Outono/Inverno', null, null),
-('SISTEMA_MANEJO', 'Monocultura', null, null),
-('SISTEMA_MANEJO', 'Rotação de Culturas', null, null),
-('SISTEMA_MANEJO', 'Plantio Direto', null, null),
-('SISTEMA_MANEJO', 'Plantio em Faixas (Strip Cropping)', null, null),
-('SISTEMA_MANEJO', 'Agricultura de Conservação', null, null),
-('SISTEMA_MANEJO', 'Manejo Integrado de Pragas (MIP)', null, null),
-('SISTEMA_MANEJO', 'Agrofloresta', null, null),
-('SISTEMA_MANEJO', 'Pastoreio Rotativo', null, null),
-('SISTEMA_MANEJO', 'Agricultura Orgânica', null, null),
-('SISTEMA_MANEJO', 'Agricultura de Precisão', null, null),
-('PRATICAS_AGRICOLAS', 'Dessecação (Herbicida Pré Emergente)', 'Água hidrata', null),
-('PRATICAS_AGRICOLAS', 'TS', 'Água hidrata', null),
-('PRATICAS_AGRICOLAS', 'Adubação de Base', 'Água hidrata', null),
-('PRATICAS_AGRICOLAS', 'Adubação de Cobertura', 'Água hidrata', null),
-('PRATICAS_AGRICOLAS', 'Dessecação (Herbicida Pós Emergente)', 'Água hidrata', null),
-('PRATICAS_AGRICOLAS', 'Inseticida', 'Água hidrata', null),
-('PRATICAS_AGRICOLAS', 'Fungicida', 'Água hidrata', null),
-('OPERACAO_FORMA_GERAR_NUMERACAO', 'Informado pelo usuário', null, 'USUARIO'),
-('OPERACAO_FORMA_GERAR_NUMERACAO', 'Sequencial', null, 'SEQUENCIAL'),
-('OPERACAO_FORMA_GERAR_NUMERACAO', 'Sequencial (por ano)', null, 'SEQUENCIAL_POR_ANO'),
-('UNIDADE_MEDIDA', 'Comprimento (M, KM)', null, 'COMPRIMENTO'),
-('UNIDADE_MEDIDA', 'Capacidade (L)', null, 'CAPACIDADE'),
-('UNIDADE_MEDIDA', 'Massa (G, KG)', null, 'MASSA');
+insert into tipos (tipo, nome, descricao, chave, ordem) values
+('FORMA_PAGAMENTO', 'Dinheiro', null, 'DINHEIRO', null),
+('PRODUTO_TIPO', 'Adubo', null, null, null),
+('PRODUTO_TIPO', 'Inseticida', null, null, null),
+('PRODUTO_TIPO', 'Semente', null, 'SEMENTE', null),
+('PERIODO_AGRICOLA', 'Plantio de Primavera', null, null, null),
+('PERIODO_AGRICOLA', 'Plantio de Verão', null, null, null),
+('PERIODO_AGRICOLA', 'Plantio de Outono/Inverno', null, null, null),
+('SISTEMA_MANEJO', 'Convencional', null, null, null),
+('SISTEMA_MANEJO', 'Biológico', null, null, null),
+('SISTEMA_MANEJO', 'Bio agrícola', null, null, null),
+('PRATICAS_AGRICOLAS', 'Dessecação (Herbicida Pré Emergente)', 'Água hidrata', null, 1),
+('PRATICAS_AGRICOLAS', 'TS', 'Água hidrata', null, 2),
+('PRATICAS_AGRICOLAS', 'Adubação de Base', 'Água hidrata', null, 3),
+('PRATICAS_AGRICOLAS', 'Adubação de Cobertura', 'Água hidrata', null, 4),
+('PRATICAS_AGRICOLAS', 'Dessecação (Herbicida Pós Emergente)', 'Água hidrata', null, 5),
+('PRATICAS_AGRICOLAS', 'Inseticida', 'Água hidrata', null, 6),
+('PRATICAS_AGRICOLAS', 'Fungicida', 'Água hidrata', null, 7),
+('OPERACAO_FORMA_GERAR_NUMERACAO', 'Informado pelo usuário', null, 'USUARIO', null),
+('OPERACAO_FORMA_GERAR_NUMERACAO', 'Sequencial', null, 'SEQUENCIAL', null),
+('OPERACAO_FORMA_GERAR_NUMERACAO', 'Sequencial (por ano)', null, 'SEQUENCIAL_POR_ANO', null),
+('UNIDADE_MEDIDA', 'Comprimento (M, KM)', null, 'COMPRIMENTO', null),
+('UNIDADE_MEDIDA', 'Capacidade (L)', null, 'CAPACIDADE', null),
+('UNIDADE_MEDIDA', 'Massa (G, KG)', null, 'MASSA', null);
 
 create table pessoas (
     id serial not null primary key,
@@ -80,7 +75,8 @@ create table pessoas (
 create trigger set_criado_as before insert on pessoas for each row execute procedure trigger_set_criado_as();
 
 insert into pessoas (nome) values
-('Lucas Tafarel');
+('Lucas Tafarel'),
+('Gabriel Santin');
 
 create table pessoa_fisicas (
     id serial not null primary key,
@@ -133,7 +129,8 @@ create table usuarios (
 create trigger set_criado_as before insert on usuarios for each row execute procedure trigger_set_criado_as();
 
 insert into usuarios (pessoa_id, login, senha, ultima_mundaca_senha) values
-(1, 'lucas@tafarel.com.br', '$2b$12$KyKaNFWx4L7UAW95bqZPCuwSpaBxslgsfJMDjylQtJq0SaoDBRPb2', now());
+(1, 'lucas@tafarel.com.br', '$2b$12$KyKaNFWx4L7UAW95bqZPCuwSpaBxslgsfJMDjylQtJq0SaoDBRPb2', now()),
+(2, 'gabriel@santin.com.br', '$2b$12$KyKaNFWx4L7UAW95bqZPCuwSpaBxslgsfJMDjylQtJq0SaoDBRPb2', now());
 
 create table usuario_configuracoes (
     usuario_id integer not null references usuarios(id),
@@ -398,7 +395,6 @@ create table produto_valores (
     id serial not null primary key,
     usuario_id integer not null references usuarios(id),
     produto_id integer not null references produtos(id),
-    fonte_valor_id integer not null references tipos(id),
     cliente_id integer references clientes(id),
     fornecedor_id integer references fornecedores(id),
     valor numeric(10, 2) not null,
