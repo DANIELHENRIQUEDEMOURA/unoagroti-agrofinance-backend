@@ -171,33 +171,6 @@ create table historicos (
     deletado_as timestamp without time zone
 );
 
-create table operacoes (
-    id serial not null primary key,
-    operacao_origem_id integer references operacoes(id),
-    entidade_id integer not null references entidades(id),
-    forma_gerar_numeracao_id integer not null references tipos(id),
-    nome varchar(100) not null,
-    integrar_financeiro boolean default true not null,
-    invisivel boolean default false not null,
-    gerar_historico boolean default true not null,
-    criado_as timestamp without time zone not null,
-    modificado_as timestamp without time zone not null,
-    deletado_as timestamp without time zone
-);
-create trigger set_criado_as before insert on operacoes for each row execute procedure trigger_set_criado_as();
-create trigger set_modificado_as before update on operacoes for each row execute procedure trigger_set_modificado_as();
-
-create table operacao_variacoes(
-    entidade_id integer not null references entidades(id),
-    operacao_passiva_id integer not null references operacoes(id),
-    operacao_ativa_id integer not null references operacoes(id),
-    primary key (
-        entidade_id,
-        operacao_passiva_id,
-        operacao_ativa_id
-    )
-);
-
 create table contas (
     id serial not null primary key,
     entidade_id integer not null references entidades(id),
@@ -238,24 +211,12 @@ create table conta_bancarias (
     deletado_as timestamp without time zone
 );
 
-create table caixas (
-    id serial not null primary key,
-    conta_id integer not null references contas(id),
-    entidade_id integer not null references entidades(id),
-    nome varchar(70) not null,
-    data date not null,
-    criado_as timestamp without time zone not null,
-    unique(conta_id, entidade_id, data)
-);
-create trigger set_criado_as before insert on caixas for each row execute procedure trigger_set_criado_as();
-
 create table duplicatas (
     id serial not null primary key,
     centro_custo_id integer not null references centro_custos(id),
     entidade_id integer not null references entidades(id),
     conta_id integer not null references contas(id),
     moeda_id integer not null references moedas(id),
-    operacao_id integer not null references operacoes(id),
     pessoa_id integer not null references pessoas(id),
     usuario_id integer not null references usuarios(id),
     numero_parcelas smallint not null,
@@ -268,12 +229,13 @@ create table duplicatas (
     valor_aberto numeric(10, 2) not null,
     status char(1) not null check (status in ('A', 'F', 'E')),
     sinal smallint not null,
+    data_lancamento date not null,
     data_ultimo_pagamento date,
     criado_as timestamp without time zone not null
 );
 create trigger set_criado_as before insert on duplicatas for each row execute procedure trigger_set_criado_as();
 
-create table duplicata_detalhes (
+create table duplicata_parcelas (
     id serial not null primary key,
     duplicata_id integer not null references duplicatas(id),
     data_vencimento date not null,
@@ -287,37 +249,25 @@ create table duplicata_detalhes (
     status char(1) not null,
     criado_as timestamp without time zone not null
 );
-create trigger set_criado_as before insert on duplicata_detalhes for each row execute procedure trigger_set_criado_as();
+create trigger set_criado_as before insert on duplicata_parcelas for each row execute procedure trigger_set_criado_as();
 
-create table duplicata_detalhe_hists (
+create table duplicata_parcela_hists (
     id serial not null primary key,
-    duplicata_detalhe_id integer not null references duplicata_detalhes(id),
-    caixa_id integer not null references caixas(id),
+    duplicata_parcela_id integer not null references duplicata_parcelas(id),
     usuario_id integer not null references usuarios(id),
+    valor_cobrado numeric(10, 2) not null,
     valor_pago numeric(10, 2) not null,
     valor_multa numeric(5, 2) not null,
     valor_juros numeric(5, 2) not null,
     valor_desconto numeric(8, 2) not null,
+    status char(1) not null,
+    tipo_lancamento char(1) not null,
     sinal smallint not null,
     detalhes text,
     data_movimento date not null,
     criado_as timestamp without time zone not null
 );
-create trigger set_criado_as before insert on duplicata_detalhe_hists for each row execute procedure trigger_set_criado_as();
-
-create table lancamento_financeiros (
-    id serial not null primary key,
-    entidade_id integer not null references entidades(id),
-    forma_pagamento_id integer not null references tipos(id),
-    conta_id integer not null references contas(id),
-    historico_id integer not null references historicos(id),
-    centro_custo_id integer not null references centro_custos(id),
-    duplicata_detalhe_id integer not null references duplicata_detalhes(id),
-    valor numeric(10, 2) not null,
-    sinal smallint not null,
-    criado_as timestamp without time zone not null
-);
-create trigger set_criado_as before insert on lancamento_financeiros for each row execute procedure trigger_set_criado_as();
+create trigger set_criado_as before insert on duplicata_parcela_hists for each row execute procedure trigger_set_criado_as();
 
 -- Controle de Produtos / Estoque
 create table produtos (
@@ -327,11 +277,122 @@ create table produtos (
     nome varchar(100) not null,
     descricao varchar
 );
+insert into produtos (tipo_id, unidade_medida_id, nome) values
+-- Adubo
+(2, 23, 'Nitrato de amônio'),
+(2, 23, 'Sulfato de amônio'),
+(2, 23, 'Superfosfato simples'),
+(2, 23, 'Superfosfato triplo'),
+(2, 23, 'Ureia'),
+(2, 23, 'Cloreto de potássio'),
+(2, 23, 'Sulfato de potássio'),
+(2, 23, 'Sulfato de magnésio'),
+(2, 23, 'Fosfato diamônico'),
+(2, 23, 'Calcário agrícola'),
+(2, 23, 'Nitrogênio líquido'),
+(2, 23, 'Fertilizante orgânico'),
+(2, 23, 'Farinha de ossos'),
+(2, 23, 'Torta de mamona'),
+(2, 23, 'Estrume de gado'),
+(2, 23, 'Composto orgânico'),
+(2, 23, 'Vermicomposto'),
+(2, 23, 'Fosfato natural'),
+(2, 23, 'Sulfato de zinco'),
+(2, 23, 'Sulfato de ferro'),
+(2, 23, 'Sulfato de cobre'),
+(2, 23, 'Sulfato de manganês'),
+(2, 23, 'Ácido bórico'),
+(2, 23, 'Ácido muriático'),
+-- Inseticida
+(3, 23, 'Deltametrina'),
+(3, 23, 'Imidacloprido'),
+(3, 23, 'Clorpirifós'),
+(3, 23, 'Malatião'),
+(3, 23, 'Cipermetrina'),
+(3, 23, 'Fipronil'),
+(3, 23, 'Permetrina'),
+(3, 23, 'Bifentrina'),
+(3, 23, 'Piriproxifeno'),
+(3, 23, 'Acefato'),
+(3, 23, 'Diclorvós'),
+(3, 23, 'Propoxur'),
+(3, 23, 'Acetamiprid'),
+(3, 23, 'Etofenprox'),
+(3, 23, 'Lambda-cialotrina'),
+(3, 23, 'Abamectina'),
+(3, 23, 'Piretrina'),
+(3, 23, 'Metomil'),
+(3, 23, 'Tiametoxam'),
+(3, 23, 'Spinosad'),
+(3, 23, 'Nitenpyram'),
+(3, 23, 'Fenoxycarb'),
+(3, 23, 'Pirazol'),
+(3, 23, 'Neonicotinoides'),
+(3, 23, 'Organofosforados'),
+(3, 23, 'Piretróides'),
+(3, 23, 'Carbamatos'),
+-- Sementes
+(4, 23, 'Milho'),
+(4, 23, 'Trigo'),
+(4, 23, 'Arroz'),
+(4, 23, 'Soja'),
+(4, 23, 'Algodão'),
+(4, 23, 'Cana-de-açúcar'),
+(4, 23, 'Feijão'),
+(4, 23, 'Café'),
+(4, 23, 'Sorgo'),
+(4, 23, 'Aveia'),
+(4, 23, 'Batata'),
+(4, 23, 'Cevada'),
+(4, 23, 'Girassol'),
+(4, 23, 'Tomate'),
+(4, 23, 'Maçã'),
+(4, 23, 'Banana'),
+(4, 23, 'Uva'),
+(4, 23, 'Canola'),
+(4, 23, 'Amendoim'),
+(4, 23, 'Alface'),
+(4, 23, 'Beterraba'),
+(4, 23, 'Cenoura'),
+(4, 23, 'Cebola'),
+(4, 23, 'Melancia'),
+(4, 23, 'Abóbora'),
+(4, 23, 'Pimentão'),
+(4, 23, 'Pepino'),
+(4, 23, 'Melão'),
+(4, 23, 'Espinafre'),
+(4, 23, 'Pêssego'),
+(4, 23, 'Pera'),
+(4, 23, 'Morango'),
+(4, 23, 'Abacaxi'),
+(4, 23, 'Mamão'),
+(4, 23, 'Aipo'),
+(4, 23, 'Repolho'),
+(4, 23, 'Brócolis'),
+(4, 23, 'Couve-flor'),
+(4, 23, 'Abóbora'),
+(4, 23, 'Açaí'),
+(4, 23, 'Kiwi'),
+(4, 23, 'Manga'),
+(4, 23, 'Laranja'),
+(4, 23, 'Limão'),
+(4, 23, 'Tangerina'),
+(4, 23, 'Milho-doce'),
+(4, 23, 'Feijão-verde'),
+(4, 23, 'Ervilha'),
+(4, 23, 'Feijão-de-lima'),
+(4, 23, 'Feijão-mungo');
 
 create table estoques (
     id serial not null primary key,
     entidade_id integer not null references entidades(id),
     nome varchar(100) not null
+);
+
+create table duplicata_detalhes (
+    id serial not null primary key,
+    duplicata_id integer not null references duplicatas(id),
+    produto_id integer not null references produtos(id)
 );
 
 create table estoque_produtos (
@@ -345,6 +406,7 @@ create table estoque_produtos (
     criado_as timestamp without time zone not null
 );
 create trigger set_criado_as before insert on estoque_produtos for each row execute procedure trigger_set_criado_as();
+comment on column estoque_produtos.quantidade is 'A quantidade é sempre nada na menor unidade de medida utilizada para mensurar o produto, (Ex: se a produto unidade de medida do produto é por massa, então a quantidade é em Gramas)';
 
 -- Clientes e Fornecedores
 create table clientes (
@@ -400,6 +462,7 @@ create table produto_valores (
     valor numeric(10, 2) not null,
     data date not null
 );
+comment on column produto_valores.valor is 'O valor é sempre dado por KG';
 
 -- Depreciacao
 create table patrimonio_grupos (
@@ -414,11 +477,9 @@ create table patrimonio_subgrupos (
     d_conta_credito_id integer not null references contas(id),
     d_conta_debido_id integer not null references contas(id),
     d_historico_id integer not null references historicos(id),
-    d_operacao_id integer not null references operacoes(id),
     p_conta_credito_id integer references contas(id),
     p_conta_debido_id integer references contas(id),
     p_historico_id integer references historicos(id),
-    p_operacao_id integer references operacoes(id),
     nome varchar(100) not null,
     deletado_as timestamp without time zone
 );

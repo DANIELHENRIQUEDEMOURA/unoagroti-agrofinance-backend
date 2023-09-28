@@ -11,7 +11,7 @@ pub struct Listar {}
 impl Handler<Listar> for DbActor {
     type Result = QueryResult<Vec<Pessoa>>;
 
-    fn handle(&mut self, info: Listar, _: &mut Self::Context) -> Self::Result {
+    fn handle(&mut self, _: Listar, _: &mut Self::Context) -> Self::Result {
         let mut conn = self.0.get().expect("Unable to get a connection");
         crate::services::pessoa::listar(&mut conn)
     }

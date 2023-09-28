@@ -48,17 +48,12 @@ pub fn deletar(
         .get_result::<Conta>(conn)
 }
 
-pub fn listar(
-    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
-) -> QueryResult<Vec<Conta>> {
-    dsl::contas.get_results::<Conta>(conn)
-}
-
 pub fn listar_da_entidade(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
     entidade_id: i32,
 ) -> QueryResult<Vec<Conta>> {
     dsl::contas
         .filter(dsl::entidade_id.eq(entidade_id))
+        .order(dsl::nome)
         .get_results::<Conta>(conn)
 }

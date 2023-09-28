@@ -120,7 +120,7 @@ async fn listar_tipos(state: Data<AppState>) -> impl Responder {
 }
 
 // ResType: Vec<Produto>
-#[get("/produtos/para_plantar")]
+#[get("/produtos/para-plantar")]
 async fn listar_para_plantar(state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
 

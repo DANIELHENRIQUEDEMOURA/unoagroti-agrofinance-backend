@@ -25,10 +25,3 @@ pub struct NovoEstoqueProduto {
     pub data: chrono::NaiveDate,
     pub sinal: i16,
 }
-
-pub struct InfoNovaSaidaProdutoEstoque {
-    pub estoque_id: i32,
-    pub produto_id: i32,
-    pub quantidade: i32,
-    pub data: chrono::NaiveDate,
-}

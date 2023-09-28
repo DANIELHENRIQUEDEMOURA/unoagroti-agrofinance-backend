@@ -7,29 +7,12 @@ use serde::{Deserialize, Serialize};
 pub struct DuplicataDetalhe {
     pub id: i32,
     pub duplicata_id: i32,
-    pub data_vencimento: chrono::NaiveDate,
-    pub numero_parcela: i16,
-    pub valor_cobrado: bigdecimal::BigDecimal,
-    pub valor_pago: bigdecimal::BigDecimal,
-    pub valor_multa: bigdecimal::BigDecimal,
-    pub valor_juros: bigdecimal::BigDecimal,
-    pub valor_desconto: bigdecimal::BigDecimal,
-    pub valor_aberto: bigdecimal::BigDecimal,
-    pub status: String,
-    pub criado_as: chrono::NaiveDateTime,
+    pub produto_id: i32,
 }
 
 #[derive(Debug, Insertable, Serialize, Deserialize)]
 #[diesel(table_name = duplicata_detalhes)]
 pub struct NovoDuplicataDetalhe {
     pub duplicata_id: i32,
-    pub data_vencimento: chrono::NaiveDate,
-    pub numero_parcela: i16,
-    pub valor_cobrado: bigdecimal::BigDecimal,
-    pub valor_pago: bigdecimal::BigDecimal,
-    pub valor_multa: bigdecimal::BigDecimal,
-    pub valor_juros: bigdecimal::BigDecimal,
-    pub valor_desconto: bigdecimal::BigDecimal,
-    pub valor_aberto: bigdecimal::BigDecimal,
-    pub status: String,
+    pub produto_id: i32,
 }

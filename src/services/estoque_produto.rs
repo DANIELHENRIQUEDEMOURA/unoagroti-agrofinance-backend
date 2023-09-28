@@ -6,7 +6,7 @@ use diesel::{
 
 use crate::{
     db::schema::estoque_produtos::dsl,
-    models::estoque_produto::{EstoqueProduto, InfoNovaSaidaProdutoEstoque, NovoEstoqueProduto},
+    models::estoque_produto::{EstoqueProduto, NovoEstoqueProduto},
 };
 
 pub fn criar(
@@ -57,21 +57,4 @@ pub fn listar(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
 ) -> QueryResult<Vec<EstoqueProduto>> {
     dsl::estoque_produtos.get_results::<EstoqueProduto>(conn)
-}
-
-pub fn lancar_saida(
-    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
-    estoque: InfoNovaSaidaProdutoEstoque,
-) -> QueryResult<EstoqueProduto> {
-    criar(
-        conn,
-        NovoEstoqueProduto {
-            duplicata_detalhe_id: None,
-            estoque_id: estoque.estoque_id,
-            produto_id: estoque.produto_id,
-            quantidade: estoque.quantidade,
-            data: estoque.data,
-            sinal: -1,
-        },
-    )
 }

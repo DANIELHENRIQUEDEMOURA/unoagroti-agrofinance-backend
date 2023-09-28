@@ -55,5 +55,6 @@ pub fn listar_da_entidade(
 ) -> QueryResult<Vec<Estoque>> {
     dsl::estoques
         .filter(dsl::entidade_id.eq(entidade_id))
+        .order(dsl::nome)
         .get_results::<Estoque>(conn)
 }

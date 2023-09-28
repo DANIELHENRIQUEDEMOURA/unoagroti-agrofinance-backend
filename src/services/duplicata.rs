@@ -40,7 +40,6 @@ pub fn atualizar(
             dsl::entidade_id.eq(duplicata.entidade_id),
             dsl::conta_id.eq(duplicata.conta_id),
             dsl::moeda_id.eq(duplicata.moeda_id),
-            dsl::operacao_id.eq(duplicata.operacao_id),
             dsl::pessoa_id.eq(duplicata.pessoa_id),
             dsl::usuario_id.eq(duplicata.usuario_id),
             dsl::numero_parcelas.eq(duplicata.numero_parcelas),
@@ -53,6 +52,7 @@ pub fn atualizar(
             dsl::valor_aberto.eq(duplicata.valor_aberto),
             dsl::status.eq(duplicata.status),
             dsl::sinal.eq(duplicata.sinal),
+            dsl::data_lancamento.eq(duplicata.data_lancamento),
             dsl::data_ultimo_pagamento.eq(duplicata.data_ultimo_pagamento),
         ))
         .get_result::<Duplicata>(conn)

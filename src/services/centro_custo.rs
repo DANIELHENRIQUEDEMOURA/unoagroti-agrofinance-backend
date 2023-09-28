@@ -51,17 +51,12 @@ pub fn deletar(
         .get_result::<CentroCusto>(conn)
 }
 
-pub fn listar(
-    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
-) -> QueryResult<Vec<CentroCusto>> {
-    dsl::centro_custos.get_results::<CentroCusto>(conn)
-}
-
 pub fn listar_da_entidade(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
     entidade_id: i32,
 ) -> QueryResult<Vec<CentroCusto>> {
     dsl::centro_custos
         .filter(dsl::entidade_id.eq(entidade_id))
+        .order(dsl::nome)
         .get_results::<CentroCusto>(conn)
 }

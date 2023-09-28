@@ -13,18 +13,8 @@ diesel::table! {
     bancos (id) {
         id -> Int4,
         codigo -> Int4,
+        #[max_length = 50]
         nome -> Varchar,
-    }
-}
-
-diesel::table! {
-    caixas (id) {
-        id -> Int4,
-        conta_id -> Int4,
-        entidade_id -> Int4,
-        nome -> Varchar,
-        data -> Date,
-        criado_as -> Timestamp,
     }
 }
 
@@ -33,7 +23,9 @@ diesel::table! {
         id -> Int4,
         entidade_id -> Int4,
         centro_custo_id -> Nullable<Int4>,
+        #[max_length = 50]
         nome -> Varchar,
+        #[max_length = 255]
         descricao -> Nullable<Varchar>,
     }
 }
@@ -42,7 +34,9 @@ diesel::table! {
     clientes (id) {
         id -> Int4,
         pessoa_id -> Int4,
+        #[max_length = 20]
         inscricao_estadual -> Nullable<Varchar>,
+        #[max_length = 20]
         inscricao_municipal -> Nullable<Varchar>,
     }
 }
@@ -63,6 +57,7 @@ diesel::table! {
     contas (id) {
         id -> Int4,
         entidade_id -> Int4,
+        #[max_length = 50]
         nome -> Varchar,
         deletado_as -> Nullable<Timestamp>,
     }
@@ -103,15 +98,27 @@ diesel::table! {
 }
 
 diesel::table! {
-    duplicata_detalhe_hists (id) {
+    duplicata_detalhes (id) {
         id -> Int4,
-        duplicata_detalhe_id -> Int4,
-        caixa_id -> Int4,
+        duplicata_id -> Int4,
+        produto_id -> Int4,
+    }
+}
+
+diesel::table! {
+    duplicata_parcela_hists (id) {
+        id -> Int4,
+        duplicata_parcela_id -> Int4,
         usuario_id -> Int4,
+        valor_cobrado -> Numeric,
         valor_pago -> Numeric,
         valor_multa -> Numeric,
         valor_juros -> Numeric,
         valor_desconto -> Numeric,
+        #[max_length = 1]
+        status -> Bpchar,
+        #[max_length = 1]
+        tipo_lancamento -> Bpchar,
         sinal -> Int2,
         detalhes -> Nullable<Text>,
         data_movimento -> Date,
@@ -120,7 +127,7 @@ diesel::table! {
 }
 
 diesel::table! {
-    duplicata_detalhes (id) {
+    duplicata_parcelas (id) {
         id -> Int4,
         duplicata_id -> Int4,
         data_vencimento -> Date,
@@ -131,6 +138,7 @@ diesel::table! {
         valor_juros -> Numeric,
         valor_desconto -> Numeric,
         valor_aberto -> Numeric,
+        #[max_length = 1]
         status -> Bpchar,
         criado_as -> Timestamp,
     }
@@ -143,7 +151,6 @@ diesel::table! {
         entidade_id -> Int4,
         conta_id -> Int4,
         moeda_id -> Int4,
-        operacao_id -> Int4,
         pessoa_id -> Int4,
         usuario_id -> Int4,
         numero_parcelas -> Int2,
@@ -154,8 +161,10 @@ diesel::table! {
         valor_juros -> Numeric,
         valor_desconto -> Numeric,
         valor_aberto -> Numeric,
+        #[max_length = 1]
         status -> Bpchar,
         sinal -> Int2,
+        data_lancamento -> Date,
         data_ultimo_pagamento -> Nullable<Date>,
         criado_as -> Timestamp,
     }
@@ -180,7 +189,9 @@ diesel::table! {
 diesel::table! {
     estados (id) {
         id -> Int4,
+        #[max_length = 50]
         nome -> Varchar,
+        #[max_length = 2]
         sigla -> Varchar,
         codigo_ibge -> Int4,
     }
@@ -203,6 +214,7 @@ diesel::table! {
     estoques (id) {
         id -> Int4,
         entidade_id -> Int4,
+        #[max_length = 100]
         nome -> Varchar,
     }
 }
@@ -211,6 +223,7 @@ diesel::table! {
     fazendas (id) {
         id -> Int4,
         responsavel_id -> Int4,
+        #[max_length = 100]
         nome -> Varchar,
     }
 }
@@ -219,7 +232,9 @@ diesel::table! {
     fornecedores (id) {
         id -> Int4,
         pessoa_id -> Int4,
+        #[max_length = 20]
         inscricao_estadual -> Nullable<Varchar>,
+        #[max_length = 20]
         inscricao_municipal -> Nullable<Varchar>,
     }
 }
@@ -228,7 +243,9 @@ diesel::table! {
     historicos (id) {
         id -> Int4,
         entidade_id -> Int4,
+        #[max_length = 150]
         nome -> Varchar,
+        #[max_length = 50]
         nome_sucinto -> Varchar,
         bancario -> Bool,
         deletado_as -> Nullable<Timestamp>,
@@ -236,25 +253,13 @@ diesel::table! {
 }
 
 diesel::table! {
-    lancamento_financeiros (id) {
-        id -> Int4,
-        entidade_id -> Int4,
-        forma_pagamento_id -> Int4,
-        conta_id -> Int4,
-        historico_id -> Int4,
-        centro_custo_id -> Int4,
-        duplicata_detalhe_id -> Int4,
-        valor -> Numeric,
-        sinal -> Int2,
-        criado_as -> Timestamp,
-    }
-}
-
-diesel::table! {
     moedas (id) {
         id -> Int4,
+        #[max_length = 20]
         nome -> Varchar,
+        #[max_length = 20]
         nome_plural -> Varchar,
+        #[max_length = 5]
         sigla -> Varchar,
     }
 }
@@ -263,32 +268,9 @@ diesel::table! {
     municipios (id) {
         id -> Int4,
         estado_id -> Int4,
+        #[max_length = 50]
         nome -> Varchar,
         codigo_ibge -> Int4,
-    }
-}
-
-diesel::table! {
-    operacao_variacoes (entidade_id, operacao_passiva_id, operacao_ativa_id) {
-        entidade_id -> Int4,
-        operacao_passiva_id -> Int4,
-        operacao_ativa_id -> Int4,
-    }
-}
-
-diesel::table! {
-    operacoes (id) {
-        id -> Int4,
-        operacao_origem_id -> Nullable<Int4>,
-        entidade_id -> Int4,
-        forma_gerar_numeracao_id -> Int4,
-        nome -> Varchar,
-        integrar_financeiro -> Bool,
-        invisivel -> Bool,
-        gerar_historico -> Bool,
-        criado_as -> Timestamp,
-        modificado_as -> Timestamp,
-        deletado_as -> Nullable<Timestamp>,
     }
 }
 
@@ -296,6 +278,7 @@ diesel::table! {
     patrimonio_grupos (id) {
         id -> Int4,
         entidade_id -> Int4,
+        #[max_length = 100]
         nome -> Varchar,
     }
 }
@@ -305,6 +288,7 @@ diesel::table! {
         id -> Int4,
         entidade_id -> Int4,
         patrimonio_subgrupo_id -> Int4,
+        #[max_length = 150]
         nome -> Varchar,
         valor_atual -> Numeric,
         data_fim -> Nullable<Date>,
@@ -319,11 +303,10 @@ diesel::table! {
         d_conta_credito_id -> Int4,
         d_conta_debido_id -> Int4,
         d_historico_id -> Int4,
-        d_operacao_id -> Int4,
         p_conta_credito_id -> Nullable<Int4>,
         p_conta_debido_id -> Nullable<Int4>,
         p_historico_id -> Nullable<Int4>,
-        p_operacao_id -> Nullable<Int4>,
+        #[max_length = 100]
         nome -> Varchar,
         deletado_as -> Nullable<Timestamp>,
     }
@@ -333,7 +316,9 @@ diesel::table! {
     pessoa_fisicas (id) {
         id -> Int4,
         pessoa_id -> Int4,
+        #[max_length = 100]
         sobrenome -> Varchar,
+        #[max_length = 11]
         cpf -> Varchar,
     }
 }
@@ -342,7 +327,9 @@ diesel::table! {
     pessoa_juridicas (id) {
         id -> Int4,
         pessoa_id -> Int4,
+        #[max_length = 100]
         razao_social -> Varchar,
+        #[max_length = 14]
         cnpj -> Varchar,
     }
 }
@@ -350,6 +337,7 @@ diesel::table! {
 diesel::table! {
     pessoas (id) {
         id -> Int4,
+        #[max_length = 100]
         nome -> Varchar,
         data_nascimento -> Nullable<Date>,
         criado_as -> Timestamp,
@@ -373,6 +361,7 @@ diesel::table! {
         id -> Int4,
         tipo_id -> Int4,
         unidade_medida_id -> Int4,
+        #[max_length = 100]
         nome -> Varchar,
         descricao -> Nullable<Varchar>,
     }
@@ -397,6 +386,7 @@ diesel::table! {
         fazenda_id -> Int4,
         centro_custo_id -> Int4,
         produto_plantado_id -> Int4,
+        #[max_length = 50]
         talhao -> Varchar,
         area_ha -> Numeric,
         data_plantio -> Nullable<Date>,
@@ -409,6 +399,7 @@ diesel::table! {
     telefones (id) {
         id -> Int4,
         pessoa_id -> Int4,
+        #[max_length = 11]
         numero_com_ddd -> Varchar,
         eh_principal -> Bool,
         modificado_as -> Timestamp,
@@ -418,10 +409,14 @@ diesel::table! {
 diesel::table! {
     tipos (id) {
         id -> Int4,
+        #[max_length = 50]
         tipo -> Varchar,
+        #[max_length = 50]
         nome -> Varchar,
         descricao -> Nullable<Text>,
+        #[max_length = 100]
         caminho_arquivo -> Nullable<Varchar>,
+        #[max_length = 30]
         chave -> Nullable<Varchar>,
         ordem -> Nullable<Int4>,
         deletado_as -> Nullable<Timestamp>,
@@ -431,7 +426,9 @@ diesel::table! {
 diesel::table! {
     usuario_configuracoes (usuario_id, chave) {
         usuario_id -> Int4,
+        #[max_length = 30]
         chave -> Varchar,
+        #[max_length = 50]
         valor -> Varchar,
     }
 }
@@ -447,7 +444,9 @@ diesel::table! {
     usuarios (id) {
         id -> Int4,
         pessoa_id -> Int4,
+        #[max_length = 60]
         login -> Varchar,
+        #[max_length = 128]
         senha -> Varchar,
         ultimo_acesso -> Nullable<Timestamp>,
         ultima_mundaca_senha -> Timestamp,
@@ -457,8 +456,6 @@ diesel::table! {
 }
 
 diesel::joinable!(agencias -> bancos (banco_id));
-diesel::joinable!(caixas -> contas (conta_id));
-diesel::joinable!(caixas -> entidades (entidade_id));
 diesel::joinable!(centro_custos -> entidades (entidade_id));
 diesel::joinable!(clientes -> pessoas (pessoa_id));
 diesel::joinable!(conta_bancarias -> agencias (agencia_id));
@@ -470,15 +467,15 @@ diesel::joinable!(depreciacao_itens -> patrimonio_itens (patrimonio_item_id));
 diesel::joinable!(depreciacao_patrimonio_hists -> depreciacao_patrimonios (depreciacao_patrimonio_id));
 diesel::joinable!(depreciacao_patrimonio_hists -> entidades (entidade_id));
 diesel::joinable!(depreciacao_patrimonios -> patrimonio_subgrupos (patrimonio_subgrupo_id));
-diesel::joinable!(duplicata_detalhe_hists -> caixas (caixa_id));
-diesel::joinable!(duplicata_detalhe_hists -> duplicata_detalhes (duplicata_detalhe_id));
-diesel::joinable!(duplicata_detalhe_hists -> usuarios (usuario_id));
 diesel::joinable!(duplicata_detalhes -> duplicatas (duplicata_id));
+diesel::joinable!(duplicata_detalhes -> produtos (produto_id));
+diesel::joinable!(duplicata_parcela_hists -> duplicata_parcelas (duplicata_parcela_id));
+diesel::joinable!(duplicata_parcela_hists -> usuarios (usuario_id));
+diesel::joinable!(duplicata_parcelas -> duplicatas (duplicata_id));
 diesel::joinable!(duplicatas -> centro_custos (centro_custo_id));
 diesel::joinable!(duplicatas -> contas (conta_id));
 diesel::joinable!(duplicatas -> entidades (entidade_id));
 diesel::joinable!(duplicatas -> moedas (moeda_id));
-diesel::joinable!(duplicatas -> operacoes (operacao_id));
 diesel::joinable!(duplicatas -> pessoas (pessoa_id));
 diesel::joinable!(duplicatas -> usuarios (usuario_id));
 diesel::joinable!(emails -> pessoas (pessoa_id));
@@ -489,16 +486,7 @@ diesel::joinable!(estoque_produtos -> produtos (produto_id));
 diesel::joinable!(estoques -> entidades (entidade_id));
 diesel::joinable!(fazendas -> pessoas (responsavel_id));
 diesel::joinable!(fornecedores -> pessoas (pessoa_id));
-diesel::joinable!(lancamento_financeiros -> centro_custos (centro_custo_id));
-diesel::joinable!(lancamento_financeiros -> contas (conta_id));
-diesel::joinable!(lancamento_financeiros -> duplicata_detalhes (duplicata_detalhe_id));
-diesel::joinable!(lancamento_financeiros -> entidades (entidade_id));
-diesel::joinable!(lancamento_financeiros -> historicos (historico_id));
-diesel::joinable!(lancamento_financeiros -> tipos (forma_pagamento_id));
 diesel::joinable!(municipios -> estados (estado_id));
-diesel::joinable!(operacao_variacoes -> entidades (entidade_id));
-diesel::joinable!(operacoes -> entidades (entidade_id));
-diesel::joinable!(operacoes -> tipos (forma_gerar_numeracao_id));
 diesel::joinable!(patrimonio_grupos -> entidades (entidade_id));
 diesel::joinable!(patrimonio_itens -> entidades (entidade_id));
 diesel::joinable!(patrimonio_itens -> patrimonio_subgrupos (patrimonio_subgrupo_id));
@@ -525,7 +513,6 @@ diesel::joinable!(usuarios -> pessoas (pessoa_id));
 diesel::allow_tables_to_appear_in_same_query!(
     agencias,
     bancos,
-    caixas,
     centro_custos,
     clientes,
     conta_bancarias,
@@ -533,8 +520,9 @@ diesel::allow_tables_to_appear_in_same_query!(
     depreciacao_itens,
     depreciacao_patrimonio_hists,
     depreciacao_patrimonios,
-    duplicata_detalhe_hists,
     duplicata_detalhes,
+    duplicata_parcela_hists,
+    duplicata_parcelas,
     duplicatas,
     emails,
     entidades,
@@ -544,11 +532,8 @@ diesel::allow_tables_to_appear_in_same_query!(
     fazendas,
     fornecedores,
     historicos,
-    lancamento_financeiros,
     moedas,
     municipios,
-    operacao_variacoes,
-    operacoes,
     patrimonio_grupos,
     patrimonio_itens,
     patrimonio_subgrupos,

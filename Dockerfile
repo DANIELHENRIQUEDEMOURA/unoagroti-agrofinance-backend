@@ -10,10 +10,11 @@ RUN sed -i 's#src/main.rs#dummy.rs#' Cargo.toml
 RUN cargo build --release
 RUN sed -i 's#dummy.rs#src/main.rs#' Cargo.toml
 
+RUN cargo install diesel_cli --no-default-features --features "postgres"
+
 COPY . .
 
 RUN cargo install --path .
-RUN cargo install diesel_cli
 
 EXPOSE 8080
 

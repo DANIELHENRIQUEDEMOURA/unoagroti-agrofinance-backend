@@ -27,19 +27,17 @@ drop table clientes;
 
 drop table estoque_produtos;
 
+drop table duplicata_detalhes;
+
 drop table estoques;
 
 drop table produtos;
 
-drop table lancamento_financeiros;
+drop table duplicata_parcela_hists;
 
-drop table duplicata_detalhe_hists;
-
-drop table duplicata_detalhes;
+drop table duplicata_parcelas;
 
 drop table duplicatas;
-
-drop table caixas;
 
 drop table conta_bancarias;
 
@@ -48,10 +46,6 @@ drop table agencias;
 drop table bancos;
 
 drop table contas;
-
-drop table operacao_variacoes;
-
-drop table operacoes;
 
 drop table historicos;
 

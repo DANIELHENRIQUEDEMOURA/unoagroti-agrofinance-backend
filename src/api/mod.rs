@@ -1,16 +1,14 @@
 pub mod agencia;
 pub mod autenticacao;
 pub mod banco;
-pub mod caixa;
 pub mod centro_custo;
 pub mod conta;
-pub mod contas_a_pagar;
+pub mod contas_pagar;
 pub mod estado;
 pub mod estoque;
 pub mod fazenda;
 pub mod fornecedor;
 pub mod municipio;
-pub mod operacao;
 pub mod pratica_agricola;
 pub mod produto;
 pub mod recomendacao_produto;

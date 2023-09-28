@@ -149,7 +149,7 @@ async fn listar(session: Session, state: Data<AppState>) -> impl Responder {
 }
 
 // ResType: SafraUsoProduto
-#[post("/safra/uso_produto")]
+#[post("/safra/uso-produto")]
 async fn registrar_uso_produto(
     info: web::Json<InfoNovoUsoProduto>,
     state: Data<AppState>,
@@ -175,7 +175,7 @@ async fn registrar_uso_produto(
 }
 
 // ResType: Vec<Tipo>
-#[get("/safra/periodo_agricolas")]
+#[get("/safra/periodo-agricolas")]
 async fn listar_periodo_agricolas(state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
 
@@ -191,7 +191,7 @@ async fn listar_periodo_agricolas(state: Data<AppState>) -> impl Responder {
 }
 
 // ResType: Vec<Tipo>
-#[get("/safra/sistemas_manejo")]
+#[get("/safra/sistemas-manejo")]
 async fn listar_sistemas_manejo(state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
 
@@ -207,7 +207,7 @@ async fn listar_sistemas_manejo(state: Data<AppState>) -> impl Responder {
 }
 
 // ResType: Vec<SafraUsoProduto>
-#[get("/safra/{safra_id}/uso_produto/{pratica_agricola_id}")]
+#[get("/safra/{safra_id}/uso-produto/{pratica_agricola_id}")]
 async fn listar_produtos_usados_atravez_da_pratica_agricola(
     info: web::Path<InfoListarUsoProduto>,
     state: Data<AppState>,

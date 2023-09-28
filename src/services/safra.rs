@@ -120,7 +120,7 @@ pub fn deletar(
         .get_result::<Safra>(conn)
 }
 
-pub fn listar(
+pub fn listar_da_entidade(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
     entidade_id: i32,
 ) -> QueryResult<Vec<Safra>> {

@@ -131,7 +131,7 @@ impl Handler<Listar> for DbActor {
 
     fn handle(&mut self, info: Listar, _: &mut Self::Context) -> Self::Result {
         let mut conn = self.0.get().expect("Unable to get a connection");
-        crate::services::safra::listar(&mut conn, info.entidade_id)
+        crate::services::safra::listar_da_entidade(&mut conn, info.entidade_id)
     }
 }
 

@@ -1,13 +1,21 @@
 use actix_session::Session;
-use actix_web::{get, post, web, web::Data, HttpResponse, Responder};
+use actix_web::{get, post, put, web, web::Data, HttpResponse, Responder};
 use serde::Deserialize;
 
 use crate::actors::AppState;
 
-use crate::actors::conta::{Criar as ContaCriar, Listar as ContaListar};
+use crate::actors::conta::{
+    Atualizar as ContaAtualizar, Criar as ContaCriar, Listar as ContaListar, Pegar as ContaPegar,
+};
 
 #[derive(Deserialize)]
 struct InfoNova {
+    nome: String,
+}
+
+#[derive(Deserialize)]
+struct InfoAtualizar {
+    id: i32,
     nome: String,
 }
 
@@ -22,6 +30,39 @@ async fn criar(
 
     match db
         .send(ContaCriar {
+            entidade_id: crate::api::pegar_entidade_id_sessao(&session),
+            nome: info.nome.clone(),
+        })
+        .await
+    {
+        Ok(Ok(conta)) => HttpResponse::Ok().json(conta),
+        _ => HttpResponse::InternalServerError().json("Something went wrong"),
+    }
+}
+
+// ResType: Conta
+#[get("/conta/{id}")]
+async fn pegar(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
+    let db = state.as_ref().db.clone();
+
+    match db.send(ContaPegar { id: *id }).await {
+        Ok(Ok(conta)) => HttpResponse::Ok().json(conta),
+        _ => HttpResponse::InternalServerError().json("Something went wrong"),
+    }
+}
+
+// ResType: Conta
+#[put("/conta")]
+async fn atualizar(
+    session: Session,
+    info: web::Json<InfoAtualizar>,
+    state: Data<AppState>,
+) -> impl Responder {
+    let db = state.as_ref().db.clone();
+
+    match db
+        .send(ContaAtualizar {
+            id: info.id,
             entidade_id: crate::api::pegar_entidade_id_sessao(&session),
             nome: info.nome.clone(),
         })

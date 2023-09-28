@@ -8,8 +8,10 @@ caminho_base_arquivos_api_ts = '../agro-finance-front/agro-frontend-react-ts/src
 
 arquivos_struct = ['./src/models/' + a for a in os.listdir('./src/models/')]
 arquivos_struct.append('./src/types.rs')
+# arquivos_struct = []
+
 arquivos_api = os.listdir(caminho_base_arquivos_api_rust)
-# arquivos_api = ['produto.rs']
+# arquivos_api = ['contas_a_pagar.rs']
 
 structs_data = {
     'None': 'null',
@@ -26,12 +28,14 @@ map_tipos = {
     'chrono::NaiveDateTime': 'string'
 }
 
-def monta_struct(conteudo: str, remover_pub = False):
+def monta_struct(conteudo: str, structs_mesmo_arquivo = {}):
     nome = conteudo[:conteudo.find('\n')].replace('struct ', '').replace(' {', '')
     campos = {}
 
-    list_campos = conteudo[conteudo.find('\n'):].replace(' ', '').replace(',', '').replace('}', '').split()
+    list_campos = conteudo[conteudo.find('\n'):].replace('pub ', 'PUB_').replace(' ', '').replace(',', '').replace('}', '').split()
     for campo in list_campos:
+        remover_pub = campo.startswith('PUB_')
+
         if campo.startswith('#'):
             continue
 
@@ -40,7 +44,7 @@ def monta_struct(conteudo: str, remover_pub = False):
         eh_lista = False
 
         if remover_pub:
-            n = n[3:]
+            n = n[4:]
 
         if t.startswith('Option<'):
             n += '?'
@@ -50,8 +54,13 @@ def monta_struct(conteudo: str, remover_pub = False):
             eh_lista = True
             t = t[len('Vec<'):-1]
 
-        if t in structs_data.keys():            
+        if t in structs_data.keys():
             campos[n] = structs_data[t]
+
+            if eh_lista:
+                campos[n] = '{ ' + ', '.join([f'{k}: {v}' for k, v in campos[n].items()]) + ' }[]'
+        elif t in structs_mesmo_arquivo.keys():
+            campos[n] = structs_mesmo_arquivo[t]
 
             if eh_lista:
                 campos[n] = '{ ' + ', '.join([f'{k}: {v}' for k, v in campos[n].items()]) + ' }[]'
@@ -207,7 +216,7 @@ for arquivo_data in arquivos_struct:
 
         string_structs = re.findall(r'struct\ \w+\ *\{[\s\S]*?\}', conteudo)
         for string_struct in string_structs:
-            nome, campos = monta_struct(string_struct, True)
+            nome, campos = monta_struct(string_struct)
             structs_data[nome] = campos
 
 for arquivo_api in arquivos_api:
@@ -220,10 +229,14 @@ for arquivo_api in arquivos_api:
     with open(caminho_base_arquivos_api_rust + arquivo_api) as arquivo:
         conteudo = arquivo.read()
 
+        structs_mesmo_arquivo = {}
+
         string_structs = re.findall(r'struct\ \w+\ *\{[\s\S]*?\}', conteudo)
         for string_struct in string_structs:
-            nome, campos = monta_struct(string_struct)
+            nome, campos = monta_struct(string_struct, structs_mesmo_arquivo)
+
             structs[nome] = campos
+            structs_mesmo_arquivo[nome] = campos
 
         string_routes = re.findall(r'(\/\/\ ResType:[\s\S]*? {)', conteudo)
         for string_route in string_routes:

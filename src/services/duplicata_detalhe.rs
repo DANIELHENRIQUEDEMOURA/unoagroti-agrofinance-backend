@@ -35,15 +35,7 @@ pub fn atualizar(
         .filter(dsl::id.eq(duplicata_detalhe.id))
         .set((
             dsl::duplicata_id.eq(duplicata_detalhe.duplicata_id),
-            dsl::data_vencimento.eq(duplicata_detalhe.data_vencimento),
-            dsl::numero_parcela.eq(duplicata_detalhe.numero_parcela),
-            dsl::valor_cobrado.eq(duplicata_detalhe.valor_cobrado),
-            dsl::valor_pago.eq(duplicata_detalhe.valor_pago),
-            dsl::valor_multa.eq(duplicata_detalhe.valor_multa),
-            dsl::valor_juros.eq(duplicata_detalhe.valor_juros),
-            dsl::valor_desconto.eq(duplicata_detalhe.valor_desconto),
-            dsl::valor_aberto.eq(duplicata_detalhe.valor_aberto),
-            dsl::status.eq(duplicata_detalhe.status),
+            dsl::produto_id.eq(duplicata_detalhe.produto_id),
         ))
         .get_result::<DuplicataDetalhe>(conn)
 }

@@ -10,7 +10,6 @@ pub struct Duplicata {
     pub entidade_id: i32,
     pub conta_id: i32,
     pub moeda_id: i32,
-    pub operacao_id: i32,
     pub pessoa_id: i32,
     pub usuario_id: i32,
     pub numero_parcelas: i16,
@@ -23,6 +22,7 @@ pub struct Duplicata {
     pub valor_aberto: bigdecimal::BigDecimal,
     pub status: String,
     pub sinal: i16,
+    pub data_lancamento: chrono::NaiveDate,
     pub data_ultimo_pagamento: Option<chrono::NaiveDate>,
     pub criado_as: chrono::NaiveDateTime,
 }
@@ -34,7 +34,6 @@ pub struct NovaDuplicata {
     pub entidade_id: i32,
     pub conta_id: i32,
     pub moeda_id: i32,
-    pub operacao_id: i32,
     pub pessoa_id: i32,
     pub usuario_id: i32,
     pub numero_parcelas: i16,
@@ -47,5 +46,6 @@ pub struct NovaDuplicata {
     pub valor_aberto: bigdecimal::BigDecimal,
     pub status: String,
     pub sinal: i16,
+    pub data_lancamento: chrono::NaiveDate,
     pub data_ultimo_pagamento: Option<chrono::NaiveDate>,
 }
