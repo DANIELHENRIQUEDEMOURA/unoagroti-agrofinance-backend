@@ -40,7 +40,7 @@ pub fn pegar_fe(
         f.nome as fazenda,
         p.nome as produto_plantado,
         s.talhao,
-        s.area_ha,
+        s.area_he,
         s.data_plantio,
         s.data_colheita,
         s.peso_colhido
@@ -82,7 +82,7 @@ pub fn pegar_fe(
             dsl_produtos::id,
             dsl_produtos::nome,
             dsl::talhao,
-            dsl::area_ha,
+            dsl::area_he,
             dsl::data_plantio,
             dsl::data_colheita,
             dsl::peso_colhido,
@@ -104,9 +104,10 @@ pub fn atualizar(
             dsl::centro_custo_id.eq(safra.centro_custo_id),
             dsl::produto_plantado_id.eq(safra.produto_plantado_id),
             dsl::talhao.eq(safra.talhao),
-            dsl::area_ha.eq(safra.area_ha),
+            dsl::area_he.eq(safra.area_he),
             dsl::data_plantio.eq(safra.data_plantio),
             dsl::data_colheita.eq(safra.data_colheita),
+            dsl::peso_colhido.eq(safra.peso_colhido),
         ))
         .get_result::<Safra>(conn)
 }

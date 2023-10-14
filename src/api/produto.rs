@@ -31,8 +31,7 @@ struct InfoAtualizar {
 #[derive(Deserialize)]
 struct InfoNovoValor {
     produto_id: i32,
-    cliente_id: Option<i32>,
-    fornecedor_id: Option<i32>,
+    cliente_fornecedor_id: Option<i32>,
     valor: bigdecimal::BigDecimal,
     data: chrono::NaiveDate,
 }
@@ -41,8 +40,7 @@ struct InfoNovoValor {
 struct InfoAtualizarValor {
     id: i32,
     produto_id: i32,
-    cliente_id: Option<i32>,
-    fornecedor_id: Option<i32>,
+    cliente_fornecedor_id: Option<i32>,
     valor: bigdecimal::BigDecimal,
     data: chrono::NaiveDate,
 }
@@ -148,8 +146,7 @@ async fn criar_valor(
         .send(ProdutoCriarValor {
             usuario_id: crate::api::pegar_usuario_id_sessao(&session),
             produto_id: info.produto_id,
-            cliente_id: info.cliente_id,
-            fornecedor_id: info.fornecedor_id,
+            cliente_fornecedor_id: info.cliente_fornecedor_id,
             valor: info.valor.clone(),
             data: info.data,
         })
@@ -190,8 +187,7 @@ async fn atualizar_valor(
             id: info.id,
             usuario_id: crate::api::pegar_usuario_id_sessao(&session),
             produto_id: info.produto_id,
-            cliente_id: info.cliente_id,
-            fornecedor_id: info.fornecedor_id,
+            cliente_fornecedor_id: info.cliente_fornecedor_id,
             valor: info.valor.clone(),
             data: info.data,
         })
@@ -205,6 +201,17 @@ async fn atualizar_valor(
 // ResType: Vec<ProdutoValor>
 #[get("/produto/{id}/valores")]
 async fn listar_valores(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
+    let db = state.as_ref().db.clone();
+
+    match db.send(ProdutoListarValores { produto_id: *id }).await {
+        Ok(Ok(produto_valores)) => HttpResponse::Ok().json(produto_valores),
+        _ => HttpResponse::InternalServerError().json("Something went wrong"),
+    }
+}
+
+// ResType: Produto
+#[get("/produto/melhor_eficiencia")]
+async fn pegar_melhor_eficiencia(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
 
     match db.send(ProdutoListarValores { produto_id: *id }).await {

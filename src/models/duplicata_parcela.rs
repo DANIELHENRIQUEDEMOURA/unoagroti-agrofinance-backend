@@ -3,7 +3,6 @@ use diesel::{Insertable, Queryable};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Queryable, Serialize, Deserialize)]
-#[diesel(table_name = duplicata_parcelas)]
 pub struct DuplicataParcela {
     pub id: i32,
     pub duplicata_id: i32,
@@ -30,6 +29,18 @@ pub struct NovaDuplicataParcela {
     pub valor_multa: bigdecimal::BigDecimal,
     pub valor_juros: bigdecimal::BigDecimal,
     pub valor_desconto: bigdecimal::BigDecimal,
+    pub valor_aberto: bigdecimal::BigDecimal,
+    pub status: String,
+}
+
+#[derive(Debug, Clone, Queryable, Serialize, Deserialize)]
+pub struct DuplicataParcelaFE {
+    pub id: i32,
+    pub centro_custo: String,
+    pub pessoa: String,
+    pub data_lancamento: chrono::NaiveDate,
+    pub data_vencimento: chrono::NaiveDate,
+    pub valor_cobrado: bigdecimal::BigDecimal,
     pub valor_aberto: bigdecimal::BigDecimal,
     pub status: String,
 }

@@ -11,6 +11,7 @@ path = "src/main.rs"
 actix = "0.13.0"  # Server
 actix-web = "4.3.1"  # Web Server
 actix-web-pagination = { path = "./libs/actix-web-pagination" }
+actix-web-filter = { path = "./libs/actix-web-filter" }
 actix-cors = "0.6.4"  # Web Server CORS
 actix-session = { version = "0.7.2", features = ["redis-rs-session"] }  # Session to actix web
 actix-files = "0.6.2"  # Serve static files with actix web

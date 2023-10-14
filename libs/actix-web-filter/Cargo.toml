@@ -1,0 +1,14 @@
+[package]
+name = "actix-web-filter"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+actix-web = { version = "4.x", default-features = false }
+futures-util = { version = "0.3", default-features = false }
+form_urlencoded = "1.2"
+
+[dev-dependencies]
+actix-rt = "2.x"
+actix-web = { version = "4.x", default-features = false }
+serde = { version = "1.x", features = ["derive"] }

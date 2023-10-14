@@ -15,7 +15,7 @@ pub struct Criar {
     pub entidade_id: i32,
     pub produto_plantado_id: i32,
     pub talhao: String,
-    pub area_ha: bigdecimal::BigDecimal,
+    pub area_he: bigdecimal::BigDecimal,
     pub data_plantio: Option<chrono::NaiveDate>,
     pub data_colheita: Option<chrono::NaiveDate>,
 }
@@ -30,7 +30,7 @@ pub struct Atualizar {
     pub entidade_id: i32,
     pub produto_plantado_id: i32,
     pub talhao: String,
-    pub area_ha: bigdecimal::BigDecimal,
+    pub area_he: bigdecimal::BigDecimal,
     pub data_plantio: Option<chrono::NaiveDate>,
     pub data_colheita: Option<chrono::NaiveDate>,
 }
@@ -51,8 +51,8 @@ pub struct Listar {
 #[rtype(result = "QueryResult<Safra>")]
 pub struct AtualizarPesoColhido {
     pub safra_id: i32,
-    pub peso: i32,
-    pub unidade_medida: String,
+    pub data_colheita: chrono::NaiveDate,
+    pub peso_colhido: bigdecimal::BigDecimal,
 }
 
 impl Handler<Criar> for DbActor {
@@ -83,7 +83,7 @@ impl Handler<Criar> for DbActor {
                     centro_custo_id: centro_custo.id,
                     produto_plantado_id: info.produto_plantado_id,
                     talhao: info.talhao,
-                    area_ha: info.area_ha,
+                    area_he: info.area_he,
                     data_plantio: info.data_plantio,
                     data_colheita: info.data_colheita,
                 },
@@ -108,7 +108,7 @@ impl Handler<Atualizar> for DbActor {
             safra.sistema_manejo_id = info.sistema_manejo_id;
             safra.produto_plantado_id = info.produto_plantado_id;
             safra.talhao = info.talhao;
-            safra.area_ha = info.area_ha;
+            safra.area_he = info.area_he;
             safra.data_plantio = info.data_plantio;
             safra.data_colheita = info.data_colheita;
 
@@ -141,21 +141,11 @@ impl Handler<AtualizarPesoColhido> for DbActor {
     fn handle(&mut self, info: AtualizarPesoColhido, _: &mut Self::Context) -> Self::Result {
         let mut conn = self.0.get().expect("Unable to get a connection");
 
-        let safra = crate::services::safra::pegar(&mut conn, info.safra_id);
-        let mut safra = crate::match_ok_return_err!(safra);
+        let mut safra =
+            crate::match_ok_return_err!(crate::services::safra::pegar(&mut conn, info.safra_id));
 
-        let unidade_medida = crate::services::unidade_medida::buscar(&info.unidade_medida);
-        let unidade_medida = match unidade_medida {
-            Ok(unidade_medida) => unidade_medida,
-            Err(_) => todo!(),
-        };
-
-        let peso_colhido = crate::services::unidade_medida::converter_para_menor_possivel(
-            info.peso,
-            unidade_medida,
-        );
-
-        safra.peso_colhido = Some(peso_colhido);
+        safra.data_colheita = Some(info.data_colheita);
+        safra.peso_colhido = Some(info.peso_colhido);
 
         crate::services::safra::atualizar(&mut conn, safra)
     }

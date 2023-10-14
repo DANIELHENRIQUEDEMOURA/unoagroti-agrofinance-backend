@@ -4,6 +4,7 @@ use crate::models::{
     duplicata_parcela::NovaDuplicataParcela,
     duplicata_parcela_hist::NovaDuplicataParcelaHist,
     estoque_produto::NovoEstoqueProduto,
+    produto_valor::NovoProdutoValor,
 };
 use actix::{Handler, Message};
 use bigdecimal::{BigDecimal, Zero};
@@ -108,12 +109,12 @@ fn salvar_duplicata_e_parcelas(
     // Para cada produto gerar uma movimentação no estoque e um detalha de duplicata
     match info.produtos {
         Some(produtos) => {
-            for produto in produtos {
+            for info_produto in produtos {
                 let duplicata_detalhe = crate::services::duplicata_detalhe::criar(
                     conn,
                     NovoDuplicataDetalhe {
                         duplicata_id: duplicata.id,
-                        produto_id: produto.produto_id,
+                        produto_id: info_produto.produto_id,
                     },
                 );
                 let duplicata_detalhe = match duplicata_detalhe {
@@ -121,22 +122,33 @@ fn salvar_duplicata_e_parcelas(
                     Err(err) => return Err(err),
                 };
 
-                let lancamento_estoque = crate::services::estoque_produto::criar(
+                let _ = crate::match_ok_return_err!(crate::services::estoque_produto::criar(
                     conn,
                     NovoEstoqueProduto {
                         duplicata_detalhe_id: Some(duplicata_detalhe.id),
-                        estoque_id: produto.estoque_id,
-                        produto_id: produto.produto_id,
-                        quantidade: produto.quantidade,
+                        estoque_id: info_produto.estoque_id,
+                        produto_id: info_produto.produto_id,
+                        quantidade: info_produto.quantidade,
                         data: info.data_lancamento,
                         // Contas a pagar (-1) o estoque aumenta (+1)
                         sinal: info.sinal * -1,
+                        lancamento_manual: false,
                     },
-                );
-                let _ = match lancamento_estoque {
-                    Ok(_) => {}
-                    Err(err) => return Err(err),
-                };
+                ));
+
+                // Se for uma contas a pagar, vamos marcar o valor no produto
+                if info.sinal == -1 {
+                    let _ = crate::match_ok_return_err!(crate::services::produto_valor::criar(
+                        conn,
+                        NovoProdutoValor {
+                            usuario_id: info.usuario_id,
+                            produto_id: info_produto.produto_id,
+                            cliente_fornecedor_id: Some(1), // TODO
+                            valor: info_produto.valor_cobrado.clone(),
+                            data: info.data_lancamento
+                        }
+                    ));
+                }
             }
         }
         None => {}

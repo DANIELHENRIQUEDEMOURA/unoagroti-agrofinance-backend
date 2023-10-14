@@ -5,9 +5,11 @@ use diesel::{
 };
 
 use crate::{
+    db::schema::centro_custos::dsl as dsl_centro_custos,
     db::schema::duplicata_parcelas::dsl,
     db::schema::duplicatas::dsl as dsl_duplicatas,
-    models::duplicata_parcela::{DuplicataParcela, NovaDuplicataParcela},
+    db::schema::pessoas::dsl as dsl_pessoas,
+    models::duplicata_parcela::{DuplicataParcela, DuplicataParcelaFE, NovaDuplicataParcela},
 };
 
 pub fn criar(
@@ -58,16 +60,26 @@ pub fn deletar(
         .get_result::<DuplicataParcela>(conn)
 }
 
-pub fn listar_da_entidade(
+pub fn listar_fe_da_entidade(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
     entidade_id: i32,
-) -> QueryResult<Vec<DuplicataParcela>> {
-    let sub_query = dsl_duplicatas::duplicatas
-        .select(0.into_sql::<diesel::sql_types::Integer>())
-        .filter(dsl_duplicatas::id.eq(dsl::duplicata_id))
-        .filter(dsl_duplicatas::entidade_id.eq(entidade_id));
-
+) -> QueryResult<Vec<DuplicataParcelaFE>> {
     dsl::duplicata_parcelas
-        .filter(diesel::dsl::exists(sub_query))
-        .get_results::<DuplicataParcela>(conn)
+        .inner_join(
+            dsl_duplicatas::duplicatas
+                .inner_join(dsl_pessoas::pessoas)
+                .inner_join(dsl_centro_custos::centro_custos),
+        )
+        .select((
+            dsl::id,                         // id
+            dsl_centro_custos::nome,         // centro_custo
+            dsl_pessoas::nome,               // pessoa
+            dsl_duplicatas::data_lancamento, // data_lancamento
+            dsl::data_vencimento,            // data_vencimento
+            dsl::valor_cobrado,              // valor_cobrado
+            dsl::valor_aberto,               // valor_aberto
+            dsl::status,                     // status
+        ))
+        .filter(dsl_duplicatas::entidade_id.eq(entidade_id))
+        .get_results::<DuplicataParcelaFE>(conn)
 }

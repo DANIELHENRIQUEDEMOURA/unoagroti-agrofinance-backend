@@ -20,6 +20,7 @@ structs_data = {
 
 map_tipos = {
     'i32': 'number',
+    'i64': 'number',
     'String': 'string',
     'bigdecimal::BigDecimal': 'number',
     'chrono::NaiveDate': 'Date',

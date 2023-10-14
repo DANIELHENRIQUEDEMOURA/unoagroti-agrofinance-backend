@@ -8,8 +8,7 @@ pub struct ProdutoValor {
     pub id: i32,
     pub usuario_id: i32,
     pub produto_id: i32,
-    pub cliente_id: Option<i32>,
-    pub fornecedor_id: Option<i32>,
+    pub cliente_fornecedor_id: Option<i32>,
     pub valor: bigdecimal::BigDecimal,
     pub data: chrono::NaiveDate,
 }
@@ -19,8 +18,7 @@ pub struct ProdutoValor {
 pub struct NovoProdutoValor {
     pub usuario_id: i32,
     pub produto_id: i32,
-    pub cliente_id: Option<i32>,
-    pub fornecedor_id: Option<i32>,
+    pub cliente_fornecedor_id: Option<i32>,
     pub valor: bigdecimal::BigDecimal,
     pub data: chrono::NaiveDate,
 }

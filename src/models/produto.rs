@@ -20,3 +20,12 @@ pub struct NovoProduto {
     pub nome: String,
     pub descricao: Option<String>,
 }
+
+#[derive(Debug, Clone, Queryable, Serialize, Deserialize)]
+pub struct InfoProdutoMelhorEficienciaFE {
+    pub pratica_agricola_id: i32,
+    pub produto_plantando_id: i32,
+    pub produto_usar_id: i32,
+    pub peso_colhido: bigdecimal::BigDecimal,
+    pub quantidade_por_ha: bigdecimal::BigDecimal,
+}

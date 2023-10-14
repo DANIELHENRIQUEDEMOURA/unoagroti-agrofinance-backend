@@ -14,6 +14,28 @@ begin
 end;
 $$ language plpgsql;
 
+create or replace function limpa_numero(string text)
+returns text as $$
+begin
+  return ltrim(regexp_replace(string, '[^0-9]', '', 'g'), '0');
+end;
+$$ language plpgsql;
+
+create or replace function trigger_limpa_cpf()
+returns trigger as $$
+begin
+  new.cpf := limpa_numero(new.cpf);
+  return new;
+end;
+$$ language plpgsql;
+
+create or replace function trigger_limpa_cnpj()
+returns trigger as $$
+begin
+  new.cnpj := limpa_numero(new.cnpj);
+  return new;
+end;
+$$ language plpgsql;
 
 create table estados (
     id serial not null primary key,
@@ -84,6 +106,7 @@ create table pessoa_fisicas (
     sobrenome varchar(100) not null,
     cpf varchar(11) not null unique
 );
+create trigger limpa_cpf before insert on pessoa_fisicas for each row execute procedure trigger_limpa_cpf();
 
 create table pessoa_juridicas (
     id serial not null primary key,
@@ -91,6 +114,7 @@ create table pessoa_juridicas (
     razao_social varchar(100) not null,
     cnpj varchar(14) not null unique
 );
+create trigger limpa_cnpj before insert on pessoa_juridicas for each row execute procedure trigger_limpa_cnpj();
 
 create table telefones (
     id serial not null primary key,
@@ -160,15 +184,6 @@ create table centro_custos (
     centro_custo_id integer references centro_custos(id),
     nome varchar(50) not null,
     descricao varchar(255)
-);
-
-create table historicos (
-    id serial not null primary key,
-    entidade_id integer not null,
-    nome varchar(150) not null,
-    nome_sucinto varchar(50) not null,
-    bancario boolean default false not null,
-    deletado_as timestamp without time zone
 );
 
 create table contas (
@@ -400,23 +415,17 @@ create table estoque_produtos (
     duplicata_detalhe_id integer references duplicata_detalhes(id),
     estoque_id integer not null references estoques(id),
     produto_id integer not null references produtos(id),
-    quantidade integer not null,
+    quantidade numeric(8, 2) not null,
     data date not null,
     sinal smallint not null,
+    lancamento_manual boolean not null,
     criado_as timestamp without time zone not null
 );
 create trigger set_criado_as before insert on estoque_produtos for each row execute procedure trigger_set_criado_as();
-comment on column estoque_produtos.quantidade is 'A quantidade é sempre nada na menor unidade de medida utilizada para mensurar o produto, (Ex: se a produto unidade de medida do produto é por massa, então a quantidade é em Gramas)';
+comment on column estoque_produtos.quantidade is 'A quantidade é sempre dada em (KG, L e M)';
 
 -- Clientes e Fornecedores
-create table clientes (
-    id serial not null primary key,
-    pessoa_id integer not null references pessoas(id),
-    inscricao_estadual varchar(20),
-    inscricao_municipal varchar(20)
-);
-
-create table fornecedores (
+create table cliente_fornecedores (
     id serial not null primary key,
     pessoa_id integer not null references pessoas(id),
     inscricao_estadual varchar(20),
@@ -438,13 +447,13 @@ create table safras (
     centro_custo_id integer not null references centro_custos(id),
     produto_plantado_id integer not null references produtos(id),
     talhao varchar(50) not null,
-    area_ha numeric(8, 2) not null,
+    area_he numeric(8, 2) not null,
     data_plantio date,
     data_colheita date,
-    peso_colhido integer
+    peso_colhido numeric(9, 2)
 );
+comment on column safras.peso_colhido is 'O peso é sempre dado em KG';
 
--- O uso é sempre dado por Hectar
 create table safra_uso_produtos (
     id serial not null primary key,
     safra_id integer not null references safras(id),
@@ -457,68 +466,8 @@ create table produto_valores (
     id serial not null primary key,
     usuario_id integer not null references usuarios(id),
     produto_id integer not null references produtos(id),
-    cliente_id integer references clientes(id),
-    fornecedor_id integer references fornecedores(id),
+    cliente_fornecedor_id integer references cliente_fornecedores(id),
     valor numeric(10, 2) not null,
     data date not null
 );
-comment on column produto_valores.valor is 'O valor é sempre dado por KG';
-
--- Depreciacao
-create table patrimonio_grupos (
-    id serial not null primary key,
-    entidade_id integer not null references entidades(id),
-    nome varchar(100) not null
-);
-
-create table patrimonio_subgrupos (
-    id serial not null primary key,
-    patrimonio_grupo_id integer not null references patrimonio_grupos(id),
-    d_conta_credito_id integer not null references contas(id),
-    d_conta_debido_id integer not null references contas(id),
-    d_historico_id integer not null references historicos(id),
-    p_conta_credito_id integer references contas(id),
-    p_conta_debido_id integer references contas(id),
-    p_historico_id integer references historicos(id),
-    nome varchar(100) not null,
-    deletado_as timestamp without time zone
-);
-
-create table depreciacao_patrimonios (
-    id serial not null primary key,
-    patrimonio_subgrupo_id integer not null references patrimonio_subgrupos(id),
-    data_inicio date not null,
-    data_fim date,
-    percentual integer not null
-);
-
-create table depreciacao_patrimonio_hists (
-    id serial not null primary key,
-    entidade_id integer not null references entidades(id),
-    depreciacao_patrimonio_id integer not null references depreciacao_patrimonios(id),
-    ano integer not null,
-    mes integer not null,
-    percentual integer not null,
-    valor_depreciado numeric(8, 2) not null,
-    data_movimento date,
-    criado_as timestamp without time zone not null
-);
-create trigger set_criado_as before insert on depreciacao_patrimonio_hists for each row execute procedure trigger_set_criado_as();
-
-create table patrimonio_itens (
-    id serial not null primary key,
-    entidade_id integer not null references entidades(id),
-    patrimonio_subgrupo_id integer not null references patrimonio_subgrupos(id),
-    nome varchar(150) not null,
-    valor_atual numeric(10, 2) not null,
-    data_fim date,
-    deprecia boolean default false not null
-);
-
-create table depreciacao_itens (
-    id serial not null primary key,
-    depreciacao_patrimonio_hist_id integer not null references depreciacao_patrimonio_hists(id),
-    patrimonio_item_id integer not null references patrimonio_itens(id),
-    valor_anterior numeric(10, 2) not null,
-    valor_novo numeric(10, 2) not null
-);
+comment on column produto_valores.valor is 'O valor é sempre dado para 1 (KG ou L)';

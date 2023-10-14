@@ -31,7 +31,7 @@ diesel::table! {
 }
 
 diesel::table! {
-    clientes (id) {
+    cliente_fornecedores (id) {
         id -> Int4,
         pessoa_id -> Int4,
         #[max_length = 20]
@@ -60,40 +60,6 @@ diesel::table! {
         #[max_length = 50]
         nome -> Varchar,
         deletado_as -> Nullable<Timestamp>,
-    }
-}
-
-diesel::table! {
-    depreciacao_itens (id) {
-        id -> Int4,
-        depreciacao_patrimonio_hist_id -> Int4,
-        patrimonio_item_id -> Int4,
-        valor_anterior -> Numeric,
-        valor_novo -> Numeric,
-    }
-}
-
-diesel::table! {
-    depreciacao_patrimonio_hists (id) {
-        id -> Int4,
-        entidade_id -> Int4,
-        depreciacao_patrimonio_id -> Int4,
-        ano -> Int4,
-        mes -> Int4,
-        percentual -> Int4,
-        valor_depreciado -> Numeric,
-        data_movimento -> Nullable<Date>,
-        criado_as -> Timestamp,
-    }
-}
-
-diesel::table! {
-    depreciacao_patrimonios (id) {
-        id -> Int4,
-        patrimonio_subgrupo_id -> Int4,
-        data_inicio -> Date,
-        data_fim -> Nullable<Date>,
-        percentual -> Int4,
     }
 }
 
@@ -203,9 +169,10 @@ diesel::table! {
         duplicata_detalhe_id -> Nullable<Int4>,
         estoque_id -> Int4,
         produto_id -> Int4,
-        quantidade -> Int4,
+        quantidade -> Numeric,
         data -> Date,
         sinal -> Int2,
+        lancamento_manual -> Bool,
         criado_as -> Timestamp,
     }
 }
@@ -229,30 +196,6 @@ diesel::table! {
 }
 
 diesel::table! {
-    fornecedores (id) {
-        id -> Int4,
-        pessoa_id -> Int4,
-        #[max_length = 20]
-        inscricao_estadual -> Nullable<Varchar>,
-        #[max_length = 20]
-        inscricao_municipal -> Nullable<Varchar>,
-    }
-}
-
-diesel::table! {
-    historicos (id) {
-        id -> Int4,
-        entidade_id -> Int4,
-        #[max_length = 150]
-        nome -> Varchar,
-        #[max_length = 50]
-        nome_sucinto -> Varchar,
-        bancario -> Bool,
-        deletado_as -> Nullable<Timestamp>,
-    }
-}
-
-diesel::table! {
     moedas (id) {
         id -> Int4,
         #[max_length = 20]
@@ -271,44 +214,6 @@ diesel::table! {
         #[max_length = 50]
         nome -> Varchar,
         codigo_ibge -> Int4,
-    }
-}
-
-diesel::table! {
-    patrimonio_grupos (id) {
-        id -> Int4,
-        entidade_id -> Int4,
-        #[max_length = 100]
-        nome -> Varchar,
-    }
-}
-
-diesel::table! {
-    patrimonio_itens (id) {
-        id -> Int4,
-        entidade_id -> Int4,
-        patrimonio_subgrupo_id -> Int4,
-        #[max_length = 150]
-        nome -> Varchar,
-        valor_atual -> Numeric,
-        data_fim -> Nullable<Date>,
-        deprecia -> Bool,
-    }
-}
-
-diesel::table! {
-    patrimonio_subgrupos (id) {
-        id -> Int4,
-        patrimonio_grupo_id -> Int4,
-        d_conta_credito_id -> Int4,
-        d_conta_debido_id -> Int4,
-        d_historico_id -> Int4,
-        p_conta_credito_id -> Nullable<Int4>,
-        p_conta_debido_id -> Nullable<Int4>,
-        p_historico_id -> Nullable<Int4>,
-        #[max_length = 100]
-        nome -> Varchar,
-        deletado_as -> Nullable<Timestamp>,
     }
 }
 
@@ -349,8 +254,7 @@ diesel::table! {
         id -> Int4,
         usuario_id -> Int4,
         produto_id -> Int4,
-        cliente_id -> Nullable<Int4>,
-        fornecedor_id -> Nullable<Int4>,
+        cliente_fornecedor_id -> Nullable<Int4>,
         valor -> Numeric,
         data -> Date,
     }
@@ -388,10 +292,10 @@ diesel::table! {
         produto_plantado_id -> Int4,
         #[max_length = 50]
         talhao -> Varchar,
-        area_ha -> Numeric,
+        area_he -> Numeric,
         data_plantio -> Nullable<Date>,
         data_colheita -> Nullable<Date>,
-        peso_colhido -> Nullable<Int4>,
+        peso_colhido -> Nullable<Numeric>,
     }
 }
 
@@ -457,16 +361,11 @@ diesel::table! {
 
 diesel::joinable!(agencias -> bancos (banco_id));
 diesel::joinable!(centro_custos -> entidades (entidade_id));
-diesel::joinable!(clientes -> pessoas (pessoa_id));
+diesel::joinable!(cliente_fornecedores -> pessoas (pessoa_id));
 diesel::joinable!(conta_bancarias -> agencias (agencia_id));
 diesel::joinable!(conta_bancarias -> contas (conta_id));
 diesel::joinable!(conta_bancarias -> entidades (entidade_id));
 diesel::joinable!(contas -> entidades (entidade_id));
-diesel::joinable!(depreciacao_itens -> depreciacao_patrimonio_hists (depreciacao_patrimonio_hist_id));
-diesel::joinable!(depreciacao_itens -> patrimonio_itens (patrimonio_item_id));
-diesel::joinable!(depreciacao_patrimonio_hists -> depreciacao_patrimonios (depreciacao_patrimonio_id));
-diesel::joinable!(depreciacao_patrimonio_hists -> entidades (entidade_id));
-diesel::joinable!(depreciacao_patrimonios -> patrimonio_subgrupos (patrimonio_subgrupo_id));
 diesel::joinable!(duplicata_detalhes -> duplicatas (duplicata_id));
 diesel::joinable!(duplicata_detalhes -> produtos (produto_id));
 diesel::joinable!(duplicata_parcela_hists -> duplicata_parcelas (duplicata_parcela_id));
@@ -485,16 +384,10 @@ diesel::joinable!(estoque_produtos -> estoques (estoque_id));
 diesel::joinable!(estoque_produtos -> produtos (produto_id));
 diesel::joinable!(estoques -> entidades (entidade_id));
 diesel::joinable!(fazendas -> pessoas (responsavel_id));
-diesel::joinable!(fornecedores -> pessoas (pessoa_id));
 diesel::joinable!(municipios -> estados (estado_id));
-diesel::joinable!(patrimonio_grupos -> entidades (entidade_id));
-diesel::joinable!(patrimonio_itens -> entidades (entidade_id));
-diesel::joinable!(patrimonio_itens -> patrimonio_subgrupos (patrimonio_subgrupo_id));
-diesel::joinable!(patrimonio_subgrupos -> patrimonio_grupos (patrimonio_grupo_id));
 diesel::joinable!(pessoa_fisicas -> pessoas (pessoa_id));
 diesel::joinable!(pessoa_juridicas -> pessoas (pessoa_id));
-diesel::joinable!(produto_valores -> clientes (cliente_id));
-diesel::joinable!(produto_valores -> fornecedores (fornecedor_id));
+diesel::joinable!(produto_valores -> cliente_fornecedores (cliente_fornecedor_id));
 diesel::joinable!(produto_valores -> produtos (produto_id));
 diesel::joinable!(produto_valores -> usuarios (usuario_id));
 diesel::joinable!(safra_uso_produtos -> estoque_produtos (lancamento_baixa_estoque_id));
@@ -514,12 +407,9 @@ diesel::allow_tables_to_appear_in_same_query!(
     agencias,
     bancos,
     centro_custos,
-    clientes,
+    cliente_fornecedores,
     conta_bancarias,
     contas,
-    depreciacao_itens,
-    depreciacao_patrimonio_hists,
-    depreciacao_patrimonios,
     duplicata_detalhes,
     duplicata_parcela_hists,
     duplicata_parcelas,
@@ -530,13 +420,8 @@ diesel::allow_tables_to_appear_in_same_query!(
     estoque_produtos,
     estoques,
     fazendas,
-    fornecedores,
-    historicos,
     moedas,
     municipios,
-    patrimonio_grupos,
-    patrimonio_itens,
-    patrimonio_subgrupos,
     pessoa_fisicas,
     pessoa_juridicas,
     pessoas,

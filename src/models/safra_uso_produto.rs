@@ -20,3 +20,20 @@ pub struct NovoSafraUsoProduto {
     pub lancamento_baixa_estoque_id: i32,
     pub descricao: Option<String>,
 }
+
+#[derive(Debug, Clone, Queryable, Serialize, Deserialize)]
+pub struct SafraUsoProdutoFE {
+    pub id: i32,
+    pub produto_id: i32,
+    pub produto: String,
+    pub estoque_id: i32,
+    pub estoque: String,
+    pub quantidade: bigdecimal::BigDecimal,
+    pub data: chrono::NaiveDate,
+}
+
+#[derive(Debug, Clone, Queryable, Serialize, Deserialize)]
+pub struct SafraUsoProdutoContagemPorPraticaAgricola {
+    pub pratica_agricola_id: i32,
+    pub contagem: i64,
+}

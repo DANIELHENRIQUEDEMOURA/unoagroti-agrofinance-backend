@@ -9,9 +9,10 @@ pub struct EstoqueProduto {
     pub duplicata_detalhe_id: Option<i32>,
     pub estoque_id: i32,
     pub produto_id: i32,
-    pub quantidade: i32,
+    pub quantidade: bigdecimal::BigDecimal,
     pub data: chrono::NaiveDate,
     pub sinal: i16,
+    pub lancamento_manual: bool,
     pub criado_as: chrono::NaiveDateTime,
 }
 
@@ -21,7 +22,22 @@ pub struct NovoEstoqueProduto {
     pub duplicata_detalhe_id: Option<i32>,
     pub estoque_id: i32,
     pub produto_id: i32,
-    pub quantidade: i32,
+    pub quantidade: bigdecimal::BigDecimal,
     pub data: chrono::NaiveDate,
     pub sinal: i16,
+    pub lancamento_manual: bool,
+}
+
+#[derive(Debug, Clone, Queryable, Serialize, Deserialize)]
+#[diesel(table_name = usuarios)]
+pub struct EstoqueProdutoFE {
+    pub id: i32,
+    pub estoque_id: i32,
+    pub estoque: String,
+    pub produto_id: i32,
+    pub produto: String,
+    pub quantidade: bigdecimal::BigDecimal,
+    pub data: chrono::NaiveDate,
+    pub sinal: i16,
+    pub lancamento_manual: bool,
 }

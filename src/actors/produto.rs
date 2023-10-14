@@ -56,8 +56,7 @@ pub struct ListarUnidadesMedida {}
 pub struct CriarValor {
     pub usuario_id: i32,
     pub produto_id: i32,
-    pub cliente_id: Option<i32>,
-    pub fornecedor_id: Option<i32>,
+    pub cliente_fornecedor_id: Option<i32>,
     pub valor: bigdecimal::BigDecimal,
     pub data: chrono::NaiveDate,
 }
@@ -74,8 +73,7 @@ pub struct AtualizarValor {
     pub id: i32,
     pub usuario_id: i32,
     pub produto_id: i32,
-    pub cliente_id: Option<i32>,
-    pub fornecedor_id: Option<i32>,
+    pub cliente_fornecedor_id: Option<i32>,
     pub valor: bigdecimal::BigDecimal,
     pub data: chrono::NaiveDate,
 }
@@ -85,6 +83,43 @@ pub struct AtualizarValor {
 pub struct ListarValores {
     pub produto_id: i32,
 }
+
+#[derive(Message)]
+#[rtype(result = "QueryResult<Produto>")]
+pub struct MelhorEficiencia {
+    pub produto_plantando_id: i32,
+    pub produto_usar_id: i32,
+    pub pratica_agricola_id: i32,
+}
+
+/*
+select
+    s.id as safra_id,
+    s.peso_colhido,
+    sum(ep.quantidade) / s.area_he as quantidade_por_ha
+from
+    safras s
+    join safra_uso_produtos sup on sup.safra_id = s.id
+    join estoque_produtos ep on ep.id = sup.lancamento_baixa_estoque_id
+where
+    sup.pratica_agricola_id = 1
+    and ep.produto_id = 1
+group by
+    1, 2
+
+
+select
+    sum(ep.quantidade) / s.area_he as quantidade_por_ha
+from
+    safras s
+    join safra_uso_produtos sup on sup.safra_id = s.id
+    join estoque_produtos ep on ep.id = sup.lancamento_baixa_estoque_id
+group by
+    s.id,
+    s.peso_colhido,
+    sup.pratica_agricola_id,
+    ep.produto_id
+*/
 
 impl Handler<Criar> for DbActor {
     type Result = QueryResult<Produto>;
@@ -183,8 +218,7 @@ impl Handler<CriarValor> for DbActor {
             NovoProdutoValor {
                 usuario_id: info.usuario_id,
                 produto_id: info.produto_id,
-                cliente_id: info.cliente_id,
-                fornecedor_id: info.fornecedor_id,
+                cliente_fornecedor_id: info.cliente_fornecedor_id,
                 valor: info.valor,
                 data: info.data,
             },
@@ -212,8 +246,7 @@ impl Handler<AtualizarValor> for DbActor {
                 id: info.id,
                 usuario_id: info.usuario_id,
                 produto_id: info.produto_id,
-                cliente_id: info.cliente_id,
-                fornecedor_id: info.fornecedor_id,
+                cliente_fornecedor_id: info.cliente_fornecedor_id,
                 valor: info.valor,
                 data: info.data,
             },

@@ -11,8 +11,10 @@ use crate::{
 
 pub fn criar(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
-    pessoa_juridica: NovaPessoaJuridica,
+    mut pessoa_juridica: NovaPessoaJuridica,
 ) -> QueryResult<PessoaJuridica> {
+    pessoa_juridica.cnpj = super::limpa_numero(pessoa_juridica.cnpj);
+
     diesel::insert_into(dsl::pessoa_juridicas)
         .values(pessoa_juridica)
         .get_result::<PessoaJuridica>(conn)
@@ -29,8 +31,10 @@ pub fn pegar(
 
 pub fn atualizar(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
-    pessoa_juridica: PessoaJuridica,
+    mut pessoa_juridica: PessoaJuridica,
 ) -> QueryResult<PessoaJuridica> {
+    pessoa_juridica.cnpj = super::limpa_numero(pessoa_juridica.cnpj);
+
     diesel::update(dsl::pessoa_juridicas)
         .filter(dsl::id.eq(pessoa_juridica.id))
         .set((
@@ -47,5 +51,14 @@ pub fn deletar(
 ) -> QueryResult<PessoaJuridica> {
     diesel::delete(dsl::pessoa_juridicas)
         .filter(dsl::id.eq(id))
+        .get_result::<PessoaJuridica>(conn)
+}
+
+pub fn pegar_pelo_cnpj(
+    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+    cnpj: String,
+) -> QueryResult<PessoaJuridica> {
+    dsl::pessoa_juridicas
+        .filter(dsl::cnpj.eq(super::limpa_numero(cnpj)))
         .get_result::<PessoaJuridica>(conn)
 }

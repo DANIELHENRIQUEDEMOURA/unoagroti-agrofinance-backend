@@ -1,4 +1,7 @@
-use crate::models::centro_custo::{CentroCusto, NovoCentroCusto};
+use crate::{
+    models::centro_custo::{CentroCusto, NovoCentroCusto},
+    types::AgroResult,
+};
 use actix::{Handler, Message};
 use diesel::prelude::*;
 
@@ -27,6 +30,12 @@ pub struct Atualizar {
     pub centro_custo_id: Option<i32>,
     pub nome: String,
     pub descricao: Option<String>,
+}
+
+#[derive(Message)]
+#[rtype(result = "AgroResult<CentroCusto>")]
+pub struct Deletar {
+    pub id: i32,
 }
 
 #[derive(Message)]
@@ -76,6 +85,15 @@ impl Handler<Atualizar> for DbActor {
                 descricao: info.descricao.clone(),
             },
         )
+    }
+}
+
+impl Handler<Deletar> for DbActor {
+    type Result = AgroResult<CentroCusto>;
+
+    fn handle(&mut self, info: Deletar, _: &mut Self::Context) -> Self::Result {
+        let mut conn = self.0.get().expect("Unable to get a connection");
+        crate::services::centro_custo::deletar(&mut conn, info.id)
     }
 }
 

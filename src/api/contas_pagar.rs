@@ -7,9 +7,10 @@ use crate::actors::AppState;
 use crate::actors::duplicata::{
     CriarComNParcelas as DuplicataCriarComNParcelas,
     CriarComNParcelasEMovimentacaoEstoque as DuplicataCriarComNParcelasEMovimentacaoEstoque,
-    Pegar as DuplicataPegar,
 };
-use crate::actors::duplicata_parcela::Listar as DuplicataParcelaListar;
+use crate::actors::duplicata_parcela::{
+    Listar as DuplicataParcelaListar, Pegar as DuplicataParcelaPegar,
+};
 
 #[derive(Deserialize)]
 struct InfoNovaNParcelas {
@@ -26,7 +27,7 @@ struct InfoNovaNParcelas {
 pub struct SubInfoProdutoComprado {
     pub produto_id: i32,
     pub estoque_id: i32,
-    pub quantidade: i32,
+    pub quantidade: bigdecimal::BigDecimal,
     pub valor_cobrado: bigdecimal::BigDecimal,
 }
 
@@ -70,18 +71,23 @@ async fn criar(
     }
 }
 
-// ResType: Duplicata
-#[get("/contas-a-pagar/{duplicata_id}")]
-async fn pegar(duplicata_id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
+// ResType: DuplicataParcela
+#[get("/contas-a-pagar/{duplicata_parcela_id}")]
+async fn pegar(duplicata_parcela_id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
 
-    match db.send(DuplicataPegar { id: *duplicata_id }).await {
-        Ok(Ok(duplicata)) => HttpResponse::Ok().json(duplicata),
+    match db
+        .send(DuplicataParcelaPegar {
+            id: *duplicata_parcela_id,
+        })
+        .await
+    {
+        Ok(Ok(parcela)) => HttpResponse::Ok().json(parcela),
         _ => HttpResponse::InternalServerError().json("Something went wrong"),
     }
 }
 
-// ResType: Vec<DuplicataParcela>
+// ResType: Vec<DuplicataParcelaFE>
 #[get("/contas-a-pagar")]
 async fn listar(session: Session, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
@@ -122,7 +128,7 @@ async fn criar_com_movimentacao_estoque(
         .await
     {
         Ok(Ok(duplicata)) => HttpResponse::Ok().json(duplicata),
-        _ => HttpResponse::InternalServerError().json("Something went wrong"),
+        err => HttpResponse::InternalServerError().json(format!("Something went wrong {:?}", err)),
     }
 }
 

@@ -1,7 +1,7 @@
 pub mod agencia;
 pub mod banco;
 pub mod centro_custo;
-pub mod cliente;
+pub mod cliente_fornecedor;
 pub mod conta;
 pub mod conta_bancaria;
 pub mod duplicata;
@@ -14,8 +14,6 @@ pub mod estado;
 pub mod estoque;
 pub mod estoque_produto;
 pub mod fazenda;
-pub mod fornecedor;
-pub mod historico;
 pub mod moeda;
 pub mod municipio;
 pub mod pessoa;
@@ -34,4 +32,33 @@ pub mod usuario_entidade;
 
 pub fn current_timestamp() -> chrono::NaiveDateTime {
     chrono::Utc::now().naive_utc()
+}
+
+pub fn limpa_numero(valor: String) -> String {
+    let mut result = String::new();
+
+    for c in valor.chars() {
+        if c.is_digit(10) {
+            result.push(c);
+        }
+    }
+
+    remover_zero_esquerda(result)
+}
+
+pub fn remover_zero_esquerda(valor: String) -> String {
+    let mut chars = valor.chars();
+    let mut result = String::new();
+
+    while let Some(c) = chars.next() {
+        if c != '0' {
+            result.push(c);
+            while let Some(next_char) = chars.next() {
+                result.push(next_char);
+            }
+            break;
+        }
+    }
+
+    result
 }

@@ -13,6 +13,15 @@ pub struct Criar {
 }
 
 #[derive(Message)]
+#[rtype(result = "QueryResult<Estado>")]
+pub struct Atualizar {
+    pub id: i32,
+    pub nome: String,
+    pub sigla: String,
+    pub codigo_ibge: i32,
+}
+
+#[derive(Message)]
 #[rtype(result = "QueryResult<Vec<Estado>>")]
 pub struct Listar {}
 
@@ -24,6 +33,23 @@ impl Handler<Criar> for DbActor {
         crate::services::estado::criar(
             &mut conn,
             NovoEstado {
+                nome: info.nome.clone(),
+                sigla: info.sigla.clone(),
+                codigo_ibge: info.codigo_ibge,
+            },
+        )
+    }
+}
+
+impl Handler<Atualizar> for DbActor {
+    type Result = QueryResult<Estado>;
+
+    fn handle(&mut self, info: Atualizar, _: &mut Self::Context) -> Self::Result {
+        let mut conn = self.0.get().expect("Unable to get a connection");
+        crate::services::estado::atualizar(
+            &mut conn,
+            Estado {
+                id: info.id,
                 nome: info.nome.clone(),
                 sigla: info.sigla.clone(),
                 codigo_ibge: info.codigo_ibge,

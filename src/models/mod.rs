@@ -1,7 +1,7 @@
 pub mod agencia;
 pub mod banco;
 pub mod centro_custo;
-pub mod cliente;
+pub mod cliente_fornecedor;
 pub mod conta;
 pub mod conta_bancaria;
 pub mod duplicata;
@@ -14,8 +14,6 @@ pub mod estado;
 pub mod estoque;
 pub mod estoque_produto;
 pub mod fazenda;
-pub mod fornecedor;
-pub mod historico;
 pub mod moeda;
 pub mod municipio;
 pub mod pessoa;

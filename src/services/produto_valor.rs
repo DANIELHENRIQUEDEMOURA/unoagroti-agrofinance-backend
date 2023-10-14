@@ -36,8 +36,7 @@ pub fn atualizar(
         .set((
             dsl::usuario_id.eq(produto_valor.usuario_id),
             dsl::produto_id.eq(produto_valor.produto_id),
-            dsl::cliente_id.eq(produto_valor.cliente_id),
-            dsl::fornecedor_id.eq(produto_valor.fornecedor_id),
+            dsl::cliente_fornecedor_id.eq(produto_valor.cliente_fornecedor_id),
             dsl::valor.eq(produto_valor.valor),
             dsl::data.eq(produto_valor.data),
         ))

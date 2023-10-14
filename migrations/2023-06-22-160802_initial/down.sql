@@ -1,18 +1,6 @@
 -- Ctrol + Alt + P | >reverse document lines
 -- Mudar de create para drop
 -- Copiar todos os create table
-drop table depreciacao_itens;
-
-drop table patrimonio_itens;
-
-drop table depreciacao_patrimonio_hists;
-
-drop table depreciacao_patrimonios;
-
-drop table patrimonio_subgrupos;
-
-drop table patrimonio_grupos;
-
 drop table produto_valores;
 
 drop table safra_uso_produtos;
@@ -21,9 +9,7 @@ drop table safras;
 
 drop table fazendas;
 
-drop table fornecedores;
-
-drop table clientes;
+drop table cliente_fornecedores;
 
 drop table estoque_produtos;
 
@@ -46,8 +32,6 @@ drop table agencias;
 drop table bancos;
 
 drop table contas;
-
-drop table historicos;
 
 drop table centro_custos;
 

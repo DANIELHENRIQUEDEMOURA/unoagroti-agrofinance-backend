@@ -11,8 +11,10 @@ use crate::{
 
 pub fn criar(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
-    pessoa_fisica: NovaPessoaFisica,
+    mut pessoa_fisica: NovaPessoaFisica,
 ) -> QueryResult<PessoaFisica> {
+    pessoa_fisica.cpf = super::limpa_numero(pessoa_fisica.cpf);
+
     diesel::insert_into(dsl::pessoa_fisicas)
         .values(pessoa_fisica)
         .get_result::<PessoaFisica>(conn)
@@ -29,8 +31,10 @@ pub fn pegar(
 
 pub fn atualizar(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
-    pessoa_fisica: PessoaFisica,
+    mut pessoa_fisica: PessoaFisica,
 ) -> QueryResult<PessoaFisica> {
+    pessoa_fisica.cpf = super::limpa_numero(pessoa_fisica.cpf);
+
     diesel::update(dsl::pessoa_fisicas)
         .filter(dsl::id.eq(pessoa_fisica.id))
         .set((
@@ -47,5 +51,14 @@ pub fn deletar(
 ) -> QueryResult<PessoaFisica> {
     diesel::delete(dsl::pessoa_fisicas)
         .filter(dsl::id.eq(id))
+        .get_result::<PessoaFisica>(conn)
+}
+
+pub fn pegar_pelo_cpf(
+    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+    cpf: String,
+) -> QueryResult<PessoaFisica> {
+    dsl::pessoa_fisicas
+        .filter(dsl::cpf.eq(super::limpa_numero(cpf)))
         .get_result::<PessoaFisica>(conn)
 }

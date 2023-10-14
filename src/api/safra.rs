@@ -1,5 +1,5 @@
 use actix_session::Session;
-use actix_web::{get, post, put, web, web::Data, HttpResponse, Responder};
+use actix_web::{delete, get, post, put, web, web::Data, HttpResponse, Responder};
 use serde::Deserialize;
 
 use crate::actors::AppState;
@@ -9,8 +9,12 @@ use crate::actors::safra::AtualizarPesoColhido as SafraAtualizarPesoColhido;
 use crate::actors::safra::Criar as SafraCriar;
 use crate::actors::safra::Listar as SafrasListar;
 use crate::actors::safra::Pegar as SafraPegar;
+use crate::actors::safra_uso_produto::Atualizar as SafraUsoProdutoAtualizar;
+use crate::actors::safra_uso_produto::ContagemPorPeriodoAgricola as SafraUsoProdutoContagemPorPeriodoAgricola;
 use crate::actors::safra_uso_produto::Criar as SafraUsoProdutoCriar;
 use crate::actors::safra_uso_produto::Listar as SafraUsoProdutoListar;
+use crate::actors::safra_uso_produto::Pegar as SafraUsoProdutoPegar;
+use crate::actors::safra_uso_produto::Deletar as SafraUsoProdutoDeletar;
 use crate::actors::tipo::Listar as TipoListar;
 
 #[derive(Deserialize)]
@@ -20,7 +24,7 @@ struct InfoNova {
     produto_plantado_id: i32,
     sistema_manejo_id: i32,
     talhao: String,
-    area_ha: bigdecimal::BigDecimal,
+    area_he: bigdecimal::BigDecimal,
     data_plantio: Option<chrono::NaiveDate>,
     data_colheita: Option<chrono::NaiveDate>,
 }
@@ -33,7 +37,7 @@ struct InfoAtualizar {
     produto_plantado_id: i32,
     sistema_manejo_id: i32,
     talhao: String,
-    area_ha: bigdecimal::BigDecimal,
+    area_he: bigdecimal::BigDecimal,
     data_plantio: Option<chrono::NaiveDate>,
     data_colheita: Option<chrono::NaiveDate>,
 }
@@ -45,8 +49,19 @@ struct InfoNovoUsoProduto {
     estoque_id: i32,
     produto_id: i32,
     descricao: Option<String>,
-    quantidade: i32,
-    unidade_medida: String,
+    quantidade: bigdecimal::BigDecimal,
+    data: chrono::NaiveDate,
+}
+
+#[derive(Deserialize)]
+struct InfoAtualizarUsoProduto {
+    id: i32,
+    safra_id: i32,
+    pratica_agricola_id: i32,
+    estoque_id: i32,
+    produto_id: i32,
+    descricao: Option<String>,
+    quantidade: bigdecimal::BigDecimal,
     data: chrono::NaiveDate,
 }
 
@@ -59,8 +74,8 @@ struct InfoListarUsoProduto {
 #[derive(Deserialize)]
 struct InfoAtualizarPesoColhido {
     safra_id: i32,
-    peso: i32,
-    unidade_medida: String,
+    data_colheita: chrono::NaiveDate,
+    peso_colhido: bigdecimal::BigDecimal,
 }
 
 // ResType: Safra
@@ -80,7 +95,7 @@ async fn criar(
             produto_plantado_id: info.produto_plantado_id,
             sistema_manejo_id: info.sistema_manejo_id,
             talhao: info.talhao.clone(),
-            area_ha: info.area_ha.clone(),
+            area_he: info.area_he.clone(),
             data_plantio: info.data_plantio,
             data_colheita: info.data_colheita,
         })
@@ -110,7 +125,7 @@ async fn atualizar(
             produto_plantado_id: info.produto_plantado_id,
             sistema_manejo_id: info.sistema_manejo_id,
             talhao: info.talhao.clone(),
-            area_ha: info.area_ha.clone(),
+            area_he: info.area_he.clone(),
             data_plantio: info.data_plantio,
             data_colheita: info.data_colheita,
         })
@@ -163,13 +178,95 @@ async fn registrar_uso_produto(
             estoque_id: info.estoque_id,
             produto_id: info.produto_id,
             descricao: info.descricao.clone(),
-            quantidade: info.quantidade,
-            unidade_medida: info.unidade_medida.clone(),
+            quantidade: info.quantidade.clone(),
             data: info.data,
         })
         .await
     {
         Ok(Ok(safra_uso_produto)) => HttpResponse::Ok().json(safra_uso_produto),
+        _ => HttpResponse::InternalServerError().json("Something went wrong"),
+    }
+}
+
+// ResType: SafraUsoProdutoFE
+#[get("/safra/uso-produto/{uso_produto_id}")]
+async fn pegar_uso_produto(
+    uso_produto_id: web::Path<i32>,
+    state: Data<AppState>,
+) -> impl Responder {
+    let db = state.as_ref().db.clone();
+
+    match db
+        .send(SafraUsoProdutoPegar {
+            id: *uso_produto_id,
+        })
+        .await
+    {
+        Ok(Ok(safra_uso_produto)) => HttpResponse::Ok().json(safra_uso_produto),
+        _ => HttpResponse::InternalServerError().json("Something went wrong"),
+    }
+}
+
+// ResType: SafraUsoProduto
+#[put("/safra/uso-produto")]
+async fn atualizar_uso_produto(
+    info: web::Json<InfoAtualizarUsoProduto>,
+    state: Data<AppState>,
+) -> impl Responder {
+    let db = state.as_ref().db.clone();
+
+    match db
+        .send(SafraUsoProdutoAtualizar {
+            id: info.id,
+            safra_id: info.safra_id,
+            pratica_agricola_id: info.pratica_agricola_id,
+            estoque_id: info.estoque_id,
+            produto_id: info.produto_id,
+            descricao: info.descricao.clone(),
+            quantidade: info.quantidade.clone(),
+            data: info.data,
+        })
+        .await
+    {
+        Ok(Ok(safra_uso_produto)) => HttpResponse::Ok().json(safra_uso_produto),
+        _ => HttpResponse::InternalServerError().json("Something went wrong"),
+    }
+}
+
+// ResType: SafraUsoProduto
+#[delete("/safra/uso-produto/{uso_produto_id}")]
+async fn deletar_uso_produto(
+    uso_produto_id: web::Path<i32>,
+    state: Data<AppState>,
+) -> impl Responder {
+    let db = state.as_ref().db.clone();
+
+    match db
+        .send(SafraUsoProdutoDeletar {
+            id: *uso_produto_id,
+        })
+        .await
+    {
+        Ok(Ok(safra_uso_produto)) => HttpResponse::Ok().json(safra_uso_produto),
+        _ => HttpResponse::InternalServerError().json("Something went wrong"),
+    }
+}
+
+// ResType: Vec<SafraUsoProdutoContagemPorPraticaAgricola>
+#[get("/safra/{safra_id}/periodo-agricolas/contagem-usos-produtos")]
+async fn listar_contagem_uso_produto_por_periodo_agricola(
+    safra_id: web::Path<i32>,
+    state: Data<AppState>,
+) -> impl Responder {
+    let db = state.as_ref().db.clone();
+
+    match db
+        .send(SafraUsoProdutoContagemPorPeriodoAgricola {
+            safra_id: *safra_id,
+        })
+        .await
+    {
+        Ok(Ok(usos)) => HttpResponse::Ok().json(usos),
         _ => HttpResponse::InternalServerError().json("Something went wrong"),
     }
 }
@@ -237,8 +334,8 @@ async fn registrar_resultado(
     match db
         .send(SafraAtualizarPesoColhido {
             safra_id: info.safra_id,
-            peso: info.peso,
-            unidade_medida: info.unidade_medida.clone(),
+            data_colheita: info.data_colheita.clone(),
+            peso_colhido: info.peso_colhido.clone(),
         })
         .await
     {

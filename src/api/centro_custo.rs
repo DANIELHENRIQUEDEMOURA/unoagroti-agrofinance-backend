@@ -1,12 +1,12 @@
 use actix_session::Session;
-use actix_web::{get, post, put, web, web::Data, HttpResponse, Responder};
+use actix_web::{delete, get, post, put, web, web::Data, HttpResponse, Responder};
 use serde::Deserialize;
 
 use crate::actors::AppState;
 
 use crate::actors::centro_custo::{
-    Atualizar as CentroCustoAtualizar, Criar as CentroCustoCriar, Listar as CentroCustoListar,
-    Pegar as CentroCustoPegar,
+    Atualizar as CentroCustoAtualizar, Criar as CentroCustoCriar, Deletar as CentroCustoDeletar,
+    Listar as CentroCustoListar, Pegar as CentroCustoPegar,
 };
 
 #[derive(Deserialize)]
@@ -80,6 +80,14 @@ async fn atualizar(
         Ok(Ok(centro_custo)) => HttpResponse::Ok().json(centro_custo),
         _ => HttpResponse::InternalServerError().json("Something went wrong"),
     }
+}
+
+// ResType: CentroCusto
+#[delete("/centro-custo/{id}")]
+async fn deletar(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
+    let db = state.as_ref().db.clone();
+
+    crate::api_match_action_default!(db.send(CentroCustoDeletar { id: *id }).await)
 }
 
 // ResType: Vec<CentroCusto>

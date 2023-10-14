@@ -18,15 +18,6 @@ pub fn criar(
         .get_result::<Municipio>(conn)
 }
 
-pub fn pegar(
-    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
-    id: i32,
-) -> QueryResult<Municipio> {
-    dsl::municipios
-        .filter(dsl::id.eq(id))
-        .get_result::<Municipio>(conn)
-}
-
 pub fn atualizar(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
     municipio: Municipio,
@@ -38,15 +29,6 @@ pub fn atualizar(
             dsl::nome.eq(municipio.nome),
             dsl::codigo_ibge.eq(municipio.codigo_ibge),
         ))
-        .get_result::<Municipio>(conn)
-}
-
-pub fn deletar(
-    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
-    id: i32,
-) -> QueryResult<Municipio> {
-    diesel::delete(dsl::municipios)
-        .filter(dsl::id.eq(id))
         .get_result::<Municipio>(conn)
 }
 
