@@ -14,6 +14,7 @@ pub mod fazenda;
 pub mod municipio;
 pub mod pessoa;
 pub mod produto;
+pub mod produto_valor;
 pub mod safra;
 pub mod safra_uso_produto;
 pub mod tipo;

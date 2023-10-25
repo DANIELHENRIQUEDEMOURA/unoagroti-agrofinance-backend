@@ -3,7 +3,6 @@ use diesel::{Insertable, Queryable};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Queryable, Serialize, Deserialize)]
-#[diesel(table_name = produto_valores)]
 pub struct ProdutoValor {
     pub id: i32,
     pub usuario_id: i32,

@@ -9,7 +9,12 @@ use super::db::DbActor;
 pub struct Criar {
     pub nome: String,
     pub sigla: String,
-    pub codigo_ibge: i32,
+}
+
+#[derive(Message)]
+#[rtype(result = "QueryResult<Estado>")]
+pub struct Pegar {
+    pub id: i32,
 }
 
 #[derive(Message)]
@@ -18,7 +23,6 @@ pub struct Atualizar {
     pub id: i32,
     pub nome: String,
     pub sigla: String,
-    pub codigo_ibge: i32,
 }
 
 #[derive(Message)]
@@ -35,9 +39,17 @@ impl Handler<Criar> for DbActor {
             NovoEstado {
                 nome: info.nome.clone(),
                 sigla: info.sigla.clone(),
-                codigo_ibge: info.codigo_ibge,
             },
         )
+    }
+}
+
+impl Handler<Pegar> for DbActor {
+    type Result = QueryResult<Estado>;
+
+    fn handle(&mut self, info: Pegar, _: &mut Self::Context) -> Self::Result {
+        let mut conn = self.0.get().expect("Unable to get a connection");
+        crate::services::estado::pegar(&mut conn, info.id)
     }
 }
 
@@ -52,7 +64,6 @@ impl Handler<Atualizar> for DbActor {
                 id: info.id,
                 nome: info.nome.clone(),
                 sigla: info.sigla.clone(),
-                codigo_ibge: info.codigo_ibge,
             },
         )
     }

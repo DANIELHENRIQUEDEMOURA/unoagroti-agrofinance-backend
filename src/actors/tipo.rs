@@ -1,4 +1,4 @@
-use crate::models::tipo::{AtualizarTipo, NovoTipo, Tipo};
+use crate::models::tipo::{AtualizarTipo, NovoTipo, Tipo, TipoFE};
 use crate::services::tipo::ErroSalvar;
 use actix::{Handler, Message};
 use diesel::prelude::*;
@@ -11,13 +11,12 @@ pub struct Criar {
     pub tipo: String,
     pub nome: String,
     pub descricao: Option<String>,
-    pub caminho_arquivo: Option<String>,
     pub chave: Option<String>,
     pub ordem: Option<i32>,
 }
 
 #[derive(Message)]
-#[rtype(result = "QueryResult<Tipo>")]
+#[rtype(result = "QueryResult<TipoFE>")]
 pub struct Pegar {
     pub id: i32,
 }
@@ -29,7 +28,6 @@ pub struct Atualizar {
     pub tipo: String,
     pub nome: String,
     pub descricao: Option<String>,
-    pub caminho_arquivo: Option<String>,
     pub chave: Option<String>,
     pub ordem: Option<i32>,
 }
@@ -41,14 +39,20 @@ pub struct Inativar {
 }
 
 #[derive(Message)]
-#[rtype(result = "QueryResult<Vec<Tipo>>")]
+#[rtype(result = "QueryResult<Vec<TipoFE>>")]
 pub struct Listar {
     pub tipo: String,
 }
 
 #[derive(Message)]
-#[rtype(result = "QueryResult<Vec<Tipo>>")]
+#[rtype(result = "QueryResult<Vec<TipoFE>>")]
 pub struct ListarTodos {}
+
+#[derive(Message)]
+#[rtype(result = "String")]
+pub struct CaminhoArquivo {
+    pub id: i32,
+}
 
 impl Handler<Criar> for DbActor {
     type Result = Result<Tipo, ErroSalvar>;
@@ -61,7 +65,6 @@ impl Handler<Criar> for DbActor {
                 tipo: &info.tipo,
                 nome: &info.nome,
                 descricao: info.descricao.as_deref(),
-                caminho_arquivo: info.caminho_arquivo.as_deref(),
                 chave: info.chave.as_deref(),
                 ordem: info.ordem,
             },
@@ -70,7 +73,7 @@ impl Handler<Criar> for DbActor {
 }
 
 impl Handler<Pegar> for DbActor {
-    type Result = QueryResult<Tipo>;
+    type Result = QueryResult<TipoFE>;
 
     fn handle(&mut self, info: Pegar, _: &mut Self::Context) -> Self::Result {
         let mut conn = self.0.get().expect("Unable to get a connection");
@@ -90,7 +93,6 @@ impl Handler<Atualizar> for DbActor {
                 tipo: &info.tipo,
                 nome: &info.nome,
                 descricao: info.descricao.as_deref(),
-                caminho_arquivo: info.caminho_arquivo.as_deref(),
                 chave: info.chave.as_deref(),
                 ordem: info.ordem,
                 deletado_as: None,
@@ -109,7 +111,7 @@ impl Handler<Inativar> for DbActor {
 }
 
 impl Handler<Listar> for DbActor {
-    type Result = QueryResult<Vec<Tipo>>;
+    type Result = QueryResult<Vec<TipoFE>>;
 
     fn handle(&mut self, info: Listar, _: &mut Self::Context) -> Self::Result {
         let mut conn = self.0.get().expect("Unable to get a connection");
@@ -118,10 +120,18 @@ impl Handler<Listar> for DbActor {
 }
 
 impl Handler<ListarTodos> for DbActor {
-    type Result = QueryResult<Vec<Tipo>>;
+    type Result = QueryResult<Vec<TipoFE>>;
 
     fn handle(&mut self, _: ListarTodos, _: &mut Self::Context) -> Self::Result {
         let mut conn = self.0.get().expect("Unable to get a connection");
         crate::services::tipo::listar_todos(&mut conn)
+    }
+}
+
+impl Handler<CaminhoArquivo> for DbActor {
+    type Result = String;
+
+    fn handle(&mut self, info: CaminhoArquivo, _: &mut Self::Context) -> Self::Result {
+        crate::services::tipo::caminho_arquivo(info.id)
     }
 }

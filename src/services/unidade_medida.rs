@@ -18,6 +18,9 @@ pub enum UnidadeComprimento {
     Kilometro,
 }
 
+// al 2.4 ha
+// alRÃO 4.8 ha
+
 pub enum UnidadeMedida {
     Massa(UnidadeMassa),
     Capacidade(UnidadeCapacidade),

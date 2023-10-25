@@ -140,14 +140,18 @@ pub fn autenticar(
 
     match usuario {
         Ok(usuario) => match bcrypt::verify(senha, &usuario.senha).unwrap() {
-            true => Some(crate::types::SessaoUsuarioAutenticado {
-                usuario_id: usuario.id,
-                usuario_nome: usuario.login,
-                entidade_sessao: crate::types::SessaoEntidade {
-                    id: 1,
-                    nome: "Fazendo baba".to_string(),
-                },
-            }),
+            true => {
+                let usuario_fe = pegar_fe(conn, usuario.id).unwrap();
+
+                Some(crate::types::SessaoUsuarioAutenticado {
+                    usuario_id: usuario.id,
+                    usuario_nome: usuario_fe.nome,
+                    entidade_sessao: crate::types::SessaoEntidade {
+                        id: 1,
+                        nome: "Fazendo baba".to_string(),
+                    },
+                })
+            }
             false => None,
         },
         Err(_) => None,

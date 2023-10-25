@@ -1,15 +1,16 @@
-use actix_session::Session;
 use actix_web::{get, post, put, web, web::Data, HttpResponse, Responder};
 use serde::Deserialize;
 
 use crate::actors::AppState;
 
-use crate::actors::produto::{
-    Atualizar as ProdutoAtualizar, AtualizarValor as ProdutoAtualizarValor, Criar as ProdutoCriar,
-    CriarValor as ProdutoCriarValor, Listar as ProdutosListar, ListarDoTipo as ProdutoListarDoTipo,
-    ListarTipos as ProdutosListarTipos, ListarValores as ProdutoListarValores,
-    Pegar as ProdutoPegar, PegarValor as ProdutoPegarValor,
-};
+use crate::actors::produto::Atualizar as ProdutoAtualizar;
+use crate::actors::produto::Criar as ProdutoCriar;
+use crate::actors::produto::Listar as ProdutosListar;
+use crate::actors::produto::ListarDoTipo as ProdutoListarDoTipo;
+use crate::actors::produto::ListarExcetoDoTipo as ProdutoListarExcetoDoTipo;
+use crate::actors::produto::ListarTipos as ProdutosListarTipos;
+use crate::actors::produto::MelhorEficiencia as ProdutosMelhorEficiencia;
+use crate::actors::produto::Pegar as ProdutoPegar;
 
 #[derive(Deserialize)]
 struct InfoNovo {
@@ -29,20 +30,10 @@ struct InfoAtualizar {
 }
 
 #[derive(Deserialize)]
-struct InfoNovoValor {
-    produto_id: i32,
-    cliente_fornecedor_id: Option<i32>,
-    valor: bigdecimal::BigDecimal,
-    data: chrono::NaiveDate,
-}
-
-#[derive(Deserialize)]
-struct InfoAtualizarValor {
-    id: i32,
-    produto_id: i32,
-    cliente_fornecedor_id: Option<i32>,
-    valor: bigdecimal::BigDecimal,
-    data: chrono::NaiveDate,
+struct InfoMelhorEficiencia {
+    pratica_agricola_id: i32,
+    produto_plantado_id: i32,
+    produto_usar_id: i32,
 }
 
 // ResType: Produto
@@ -106,7 +97,7 @@ async fn listar(state: Data<AppState>) -> impl Responder {
     }
 }
 
-// ResType: Vec<Tipo>
+// ResType: Vec<TipoFE>
 #[get("/produtos/tipos")]
 async fn listar_tipos(state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
@@ -133,89 +124,36 @@ async fn listar_para_plantar(state: Data<AppState>) -> impl Responder {
     }
 }
 
-// ResType: ProdutoValor
-#[post("/produto/valor")]
-async fn criar_valor(
-    session: Session,
-    info: web::Json<InfoNovoValor>,
+// ResType: Vec<Produto>
+#[get("/produtos/utilizar-safra")]
+async fn listar_para_utilizar_safra(state: Data<AppState>) -> impl Responder {
+    let db = state.as_ref().db.clone();
+
+    match db
+        .send(ProdutoListarExcetoDoTipo {
+            tipo: "SEMENTE".to_string(),
+        })
+        .await
+    {
+        Ok(Ok(produtos)) => HttpResponse::Ok().json(produtos),
+        _ => HttpResponse::InternalServerError().json("Something went wrong"),
+    }
+}
+
+// ResType: InfoProdutoMelhorEficienciaFE
+#[post("/produto/melhor-eficiencia")]
+async fn pegar_melhor_eficiencia(
+    info: web::Json<InfoMelhorEficiencia>,
     state: Data<AppState>,
 ) -> impl Responder {
     let db = state.as_ref().db.clone();
 
-    match db
-        .send(ProdutoCriarValor {
-            usuario_id: crate::api::pegar_usuario_id_sessao(&session),
-            produto_id: info.produto_id,
-            cliente_fornecedor_id: info.cliente_fornecedor_id,
-            valor: info.valor.clone(),
-            data: info.data,
+    crate::api_match_action_default!(
+        db.send(ProdutosMelhorEficiencia {
+            pratica_agricola_id: info.pratica_agricola_id,
+            produto_plantado_id: info.produto_plantado_id,
+            produto_usar_id: info.produto_usar_id,
         })
         .await
-    {
-        Ok(Ok(produto_valor)) => HttpResponse::Ok().json(produto_valor),
-        _ => HttpResponse::InternalServerError().json("Something went wrong"),
-    }
-}
-
-// ResType: ProdutoValor
-#[get("/produto/valores/{valor_id}")]
-async fn pegar_valor(valor_id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
-    let db = state.as_ref().db.clone();
-
-    match db
-        .send(ProdutoPegarValor {
-            valor_id: *valor_id,
-        })
-        .await
-    {
-        Ok(Ok(produto_valor)) => HttpResponse::Ok().json(produto_valor),
-        _ => HttpResponse::InternalServerError().json("Something went wrong"),
-    }
-}
-
-// ResType: ProdutoValor
-#[put("/produto/valor")]
-async fn atualizar_valor(
-    session: Session,
-    info: web::Json<InfoAtualizarValor>,
-    state: Data<AppState>,
-) -> impl Responder {
-    let db = state.as_ref().db.clone();
-
-    match db
-        .send(ProdutoAtualizarValor {
-            id: info.id,
-            usuario_id: crate::api::pegar_usuario_id_sessao(&session),
-            produto_id: info.produto_id,
-            cliente_fornecedor_id: info.cliente_fornecedor_id,
-            valor: info.valor.clone(),
-            data: info.data,
-        })
-        .await
-    {
-        Ok(Ok(produto_valor)) => HttpResponse::Ok().json(produto_valor),
-        _ => HttpResponse::InternalServerError().json("Something went wrong"),
-    }
-}
-
-// ResType: Vec<ProdutoValor>
-#[get("/produto/{id}/valores")]
-async fn listar_valores(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
-    let db = state.as_ref().db.clone();
-
-    match db.send(ProdutoListarValores { produto_id: *id }).await {
-        Ok(Ok(produto_valores)) => HttpResponse::Ok().json(produto_valores),
-        _ => HttpResponse::InternalServerError().json("Something went wrong"),
-    }
-}
-
-// ResType: Produto
-#[get("/produto/melhor_eficiencia")]
-async fn pegar_melhor_eficiencia(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
-    let db = state.as_ref().db.clone();
-
-    match db.send(ProdutoListarValores { produto_id: *id }).await {
-        Ok(Ok(produto_valores)) => HttpResponse::Ok().json(produto_valores),
-        _ => HttpResponse::InternalServerError().json("Something went wrong"),
-    }
+    )
 }

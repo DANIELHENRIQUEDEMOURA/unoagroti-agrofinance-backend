@@ -4,13 +4,11 @@ use serde::Deserialize;
 
 use crate::actors::AppState;
 
-use crate::actors::duplicata::{
-    CriarComNParcelas as DuplicataCriarComNParcelas,
-    CriarComNParcelasEMovimentacaoEstoque as DuplicataCriarComNParcelasEMovimentacaoEstoque,
-};
-use crate::actors::duplicata_parcela::{
-    Listar as DuplicataParcelaListar, Pegar as DuplicataParcelaPegar,
-};
+use crate::actors::duplicata::CriarComNParcelas as DuplicataCriarComNParcelas;
+use crate::actors::duplicata::CriarComNParcelasEMovimentacaoEstoque as DuplicataCriarComNParcelasEMovimentacaoEstoque;
+
+use crate::actors::duplicata_parcela::Listar as DuplicataParcelaListar;
+use crate::actors::duplicata_parcela::Pegar as DuplicataParcelaPegar;
 
 #[derive(Deserialize)]
 struct InfoNovaNParcelas {

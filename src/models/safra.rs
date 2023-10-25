@@ -9,7 +9,6 @@ use diesel::{Insertable, Queryable};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Queryable, Serialize, Deserialize)]
-#[diesel(table_name = safras)]
 pub struct Safra {
     pub id: i32,
     pub entidade_id: i32,
@@ -19,7 +18,7 @@ pub struct Safra {
     pub centro_custo_id: i32,
     pub produto_plantado_id: i32,
     pub talhao: String,
-    pub area_he: bigdecimal::BigDecimal,
+    pub area_ha: bigdecimal::BigDecimal,
     pub data_plantio: Option<chrono::NaiveDate>,
     pub data_colheita: Option<chrono::NaiveDate>,
     pub peso_colhido: Option<bigdecimal::BigDecimal>,
@@ -35,7 +34,7 @@ pub struct NovaSafra {
     pub centro_custo_id: i32,
     pub produto_plantado_id: i32,
     pub talhao: String,
-    pub area_he: bigdecimal::BigDecimal,
+    pub area_ha: bigdecimal::BigDecimal,
     pub data_plantio: Option<chrono::NaiveDate>,
     pub data_colheita: Option<chrono::NaiveDate>,
 }
@@ -73,7 +72,7 @@ pub struct SafraFE {
     pub talhao: String,
 
     #[diesel(sql_type = Numeric)]
-    pub area_he: bigdecimal::BigDecimal,
+    pub area_ha: bigdecimal::BigDecimal,
 
     #[diesel(sql_type = Nullable<chrono::NaiveDate>)]
     pub data_plantio: Option<chrono::NaiveDate>,

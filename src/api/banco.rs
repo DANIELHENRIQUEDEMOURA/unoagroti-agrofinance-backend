@@ -4,9 +4,10 @@ use serde::Deserialize;
 
 use crate::actors::AppState;
 
-use crate::actors::banco::{
-    Atualizar as BancoAtualizar, Criar as BancoCriar, Listar as BancoListar, Pegar as BancoPegar,
-};
+use crate::actors::banco::Atualizar as BancoAtualizar;
+use crate::actors::banco::Criar as BancoCriar;
+use crate::actors::banco::Listar as BancoListar;
+use crate::actors::banco::Pegar as BancoPegar;
 
 #[derive(Deserialize)]
 struct InfoNovo {

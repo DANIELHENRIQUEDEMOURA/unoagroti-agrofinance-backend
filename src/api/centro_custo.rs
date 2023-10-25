@@ -4,10 +4,11 @@ use serde::Deserialize;
 
 use crate::actors::AppState;
 
-use crate::actors::centro_custo::{
-    Atualizar as CentroCustoAtualizar, Criar as CentroCustoCriar, Deletar as CentroCustoDeletar,
-    Listar as CentroCustoListar, Pegar as CentroCustoPegar,
-};
+use crate::actors::centro_custo::Atualizar as CentroCustoAtualizar;
+use crate::actors::centro_custo::Criar as CentroCustoCriar;
+use crate::actors::centro_custo::Deletar as CentroCustoDeletar;
+use crate::actors::centro_custo::Listar as CentroCustoListar;
+use crate::actors::centro_custo::Pegar as CentroCustoPegar;
 
 #[derive(Deserialize)]
 struct InfoNovo {

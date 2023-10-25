@@ -7,11 +7,13 @@ use serde::Deserialize;
 
 use crate::actors::AppState;
 
-use crate::actors::usuario::{
-    Atualizar as UsuarioAtualizar, Criar as UsuarioCriar, Inativar as UsuarioInativar,
-    Listar as UsuarioListar, Pegar as UsuarioPegar, UsuarioConfiguracaoListar,
-    UsuarioConfiguracaoSalvar,
-};
+use crate::actors::usuario::Atualizar as UsuarioAtualizar;
+use crate::actors::usuario::Criar as UsuarioCriar;
+use crate::actors::usuario::Inativar as UsuarioInativar;
+use crate::actors::usuario::Listar as UsuarioListar;
+use crate::actors::usuario::Pegar as UsuarioPegar;
+use crate::actors::usuario::UsuarioConfiguracaoListar;
+use crate::actors::usuario::UsuarioConfiguracaoSalvar;
 
 use crate::models::telefone::InfoNovoTelefone;
 

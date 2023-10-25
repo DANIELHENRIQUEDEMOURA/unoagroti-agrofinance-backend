@@ -6,7 +6,6 @@ use diesel::{
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Queryable, Serialize, Deserialize)]
-#[diesel(table_name = cliente_fornecedores)]
 pub struct ClienteFornecedor {
     pub id: i32,
     pub pessoa_id: i32,

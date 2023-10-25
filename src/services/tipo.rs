@@ -9,7 +9,7 @@ use diesel::{
 use crate::models::tipo::AtualizarTipo;
 use crate::{
     db::schema::tipos::dsl,
-    models::tipo::{NovoTipo, Tipo},
+    models::tipo::{NovoTipo, Tipo, TipoFE},
 };
 
 use super::current_timestamp;
@@ -79,8 +79,8 @@ pub fn criar(
 pub fn pegar(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
     id: i32,
-) -> QueryResult<Tipo> {
-    dsl::tipos.filter(dsl::id.eq(id)).get_result::<Tipo>(conn)
+) -> QueryResult<TipoFE> {
+    dsl::tipos.filter(dsl::id.eq(id)).get_result::<TipoFE>(conn)
 }
 
 pub fn pegar_pelo_tipo_chave(
@@ -108,7 +108,6 @@ pub fn atualizar(
             dsl::tipo.eq(tipo.tipo),
             dsl::nome.eq(tipo.nome),
             dsl::descricao.eq(tipo.descricao),
-            dsl::caminho_arquivo.eq(tipo.caminho_arquivo),
             dsl::chave.eq(tipo.chave),
             dsl::ordem.eq(tipo.ordem),
             dsl::deletado_as.eq(tipo.deletado_as),
@@ -129,18 +128,22 @@ pub fn inativar(
 
 pub fn listar_todos(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
-) -> QueryResult<Vec<Tipo>> {
+) -> QueryResult<Vec<TipoFE>> {
     dsl::tipos
         .order((dsl::ordem, dsl::nome))
-        .get_results::<Tipo>(conn)
+        .get_results::<TipoFE>(conn)
 }
 
 pub fn listar(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
     tipo: String,
-) -> QueryResult<Vec<Tipo>> {
+) -> QueryResult<Vec<TipoFE>> {
     dsl::tipos
         .filter(dsl::tipo.eq(tipo))
         .order((dsl::ordem, dsl::nome))
-        .get_results::<Tipo>(conn)
+        .get_results::<TipoFE>(conn)
+}
+
+pub fn caminho_arquivo(id: i32) -> String {
+    format!("{}/tipos{}/imagem.jpeg", super::files::static_path(), super::files::make_path(id))
 }

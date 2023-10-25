@@ -1,4 +1,4 @@
-use crate::models::municipio::{Municipio, NovoMunicipio};
+use crate::models::municipio::{Municipio, MunicipioFE, NovoMunicipio};
 use actix::{Handler, Message};
 use diesel::prelude::*;
 
@@ -9,7 +9,12 @@ use super::db::DbActor;
 pub struct Criar {
     pub estado_id: i32,
     pub nome: String,
-    pub codigo_ibge: i32,
+}
+
+#[derive(Message)]
+#[rtype(result = "QueryResult<Municipio>")]
+pub struct Pegar {
+    pub id: i32,
 }
 
 #[derive(Message)]
@@ -18,12 +23,18 @@ pub struct Atualizar {
     pub id: i32,
     pub estado_id: i32,
     pub nome: String,
-    pub codigo_ibge: i32,
 }
 
 #[derive(Message)]
-#[rtype(result = "QueryResult<Vec<Municipio>>")]
-pub struct Listar {}
+#[rtype(result = "QueryResult<Vec<MunicipioFE>>")]
+pub struct Listar {
+    pub filtros: ListarFiltros,
+}
+
+pub struct ListarFiltros {
+    pub estado_sigla: Option<String>,
+    pub nome: Option<String>,
+}
 
 impl Handler<Criar> for DbActor {
     type Result = QueryResult<Municipio>;
@@ -35,9 +46,17 @@ impl Handler<Criar> for DbActor {
             NovoMunicipio {
                 estado_id: info.estado_id,
                 nome: info.nome,
-                codigo_ibge: info.codigo_ibge,
             },
         )
+    }
+}
+
+impl Handler<Pegar> for DbActor {
+    type Result = QueryResult<Municipio>;
+
+    fn handle(&mut self, info: Pegar, _: &mut Self::Context) -> Self::Result {
+        let mut conn = self.0.get().expect("Unable to get a connection");
+        crate::services::municipio::pegar(&mut conn, info.id)
     }
 }
 
@@ -52,17 +71,21 @@ impl Handler<Atualizar> for DbActor {
                 id: info.id,
                 estado_id: info.estado_id,
                 nome: info.nome,
-                codigo_ibge: info.codigo_ibge,
             },
         )
     }
 }
 
 impl Handler<Listar> for DbActor {
-    type Result = QueryResult<Vec<Municipio>>;
+    type Result = QueryResult<Vec<MunicipioFE>>;
 
-    fn handle(&mut self, _: Listar, _: &mut Self::Context) -> Self::Result {
+    fn handle(&mut self, info: Listar, _: &mut Self::Context) -> Self::Result {
         let mut conn = self.0.get().expect("Unable to get a connection");
-        crate::services::municipio::listar(&mut conn)
+
+        crate::services::municipio::listar_fe(
+            &mut conn,
+            info.filtros.estado_sigla,
+            info.filtros.nome,
+        )
     }
 }

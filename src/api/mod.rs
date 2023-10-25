@@ -11,7 +11,7 @@ pub mod fazenda;
 pub mod municipio;
 pub mod pratica_agricola;
 pub mod produto;
-pub mod recomendacao_produto;
+pub mod produto_valor;
 pub mod safra;
 pub mod tipo;
 pub mod usuario;
@@ -29,10 +29,11 @@ macro_rules! api_match_action_default {
     ($e:expr) => {
         match $e {
             Ok(Ok(dados)) => HttpResponse::Ok().json(dados),
-            Ok(Err(err)) => HttpResponse::BadRequest().json(format!(
+            Ok(Err(err)) => HttpResponse::BadRequest().body(format!(
                 "{:?}",
                 match err {
-                    crate::types::AgroError::Diesel(err) => format!("Ocorreu uma falha não mapeada, contate o suporte! {}", err),
+                    crate::types::AgroError::Diesel(err) =>
+                        format!("Ocorreu uma falha não mapeada, contate o suporte! {}", err),
                     crate::types::AgroError::Custom(err) => err.to_string(),
                 }
             )),

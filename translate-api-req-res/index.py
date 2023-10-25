@@ -15,6 +15,7 @@ arquivos_api = os.listdir(caminho_base_arquivos_api_rust)
 
 structs_data = {
     'None': 'null',
+    'String': 'string',
     'HashMap<String, String>': '{ [index in string]: string }'
 }
 

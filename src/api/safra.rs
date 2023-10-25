@@ -12,9 +12,9 @@ use crate::actors::safra::Pegar as SafraPegar;
 use crate::actors::safra_uso_produto::Atualizar as SafraUsoProdutoAtualizar;
 use crate::actors::safra_uso_produto::ContagemPorPeriodoAgricola as SafraUsoProdutoContagemPorPeriodoAgricola;
 use crate::actors::safra_uso_produto::Criar as SafraUsoProdutoCriar;
+use crate::actors::safra_uso_produto::Deletar as SafraUsoProdutoDeletar;
 use crate::actors::safra_uso_produto::Listar as SafraUsoProdutoListar;
 use crate::actors::safra_uso_produto::Pegar as SafraUsoProdutoPegar;
-use crate::actors::safra_uso_produto::Deletar as SafraUsoProdutoDeletar;
 use crate::actors::tipo::Listar as TipoListar;
 
 #[derive(Deserialize)]
@@ -24,7 +24,7 @@ struct InfoNova {
     produto_plantado_id: i32,
     sistema_manejo_id: i32,
     talhao: String,
-    area_he: bigdecimal::BigDecimal,
+    area_ha: bigdecimal::BigDecimal,
     data_plantio: Option<chrono::NaiveDate>,
     data_colheita: Option<chrono::NaiveDate>,
 }
@@ -37,7 +37,7 @@ struct InfoAtualizar {
     produto_plantado_id: i32,
     sistema_manejo_id: i32,
     talhao: String,
-    area_he: bigdecimal::BigDecimal,
+    area_ha: bigdecimal::BigDecimal,
     data_plantio: Option<chrono::NaiveDate>,
     data_colheita: Option<chrono::NaiveDate>,
 }
@@ -95,7 +95,7 @@ async fn criar(
             produto_plantado_id: info.produto_plantado_id,
             sistema_manejo_id: info.sistema_manejo_id,
             talhao: info.talhao.clone(),
-            area_he: info.area_he.clone(),
+            area_ha: info.area_ha.clone(),
             data_plantio: info.data_plantio,
             data_colheita: info.data_colheita,
         })
@@ -125,7 +125,7 @@ async fn atualizar(
             produto_plantado_id: info.produto_plantado_id,
             sistema_manejo_id: info.sistema_manejo_id,
             talhao: info.talhao.clone(),
-            area_he: info.area_he.clone(),
+            area_ha: info.area_ha.clone(),
             data_plantio: info.data_plantio,
             data_colheita: info.data_colheita,
         })
@@ -271,7 +271,7 @@ async fn listar_contagem_uso_produto_por_periodo_agricola(
     }
 }
 
-// ResType: Vec<Tipo>
+// ResType: Vec<TipoFE>
 #[get("/safra/periodo-agricolas")]
 async fn listar_periodo_agricolas(state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
@@ -287,7 +287,7 @@ async fn listar_periodo_agricolas(state: Data<AppState>) -> impl Responder {
     }
 }
 
-// ResType: Vec<Tipo>
+// ResType: Vec<TipoFE>
 #[get("/safra/sistemas-manejo")]
 async fn listar_sistemas_manejo(state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();

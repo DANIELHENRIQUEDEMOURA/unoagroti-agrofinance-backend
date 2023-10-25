@@ -5,7 +5,7 @@ use crate::actors::AppState;
 use crate::actors::tipo::Listar as TipoListar;
 use crate::actors::tipo::Pegar as TipoPegar;
 
-// ResType: Vec<Tipo>
+// ResType: Vec<TipoFE>
 #[get("/praticas-agricolas")]
 async fn listar(state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
@@ -21,7 +21,7 @@ async fn listar(state: Data<AppState>) -> impl Responder {
     }
 }
 
-// ResType: Tipo
+// ResType: TipoFE
 #[get("/pratica-agricola/{id}")]
 async fn pegar(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();

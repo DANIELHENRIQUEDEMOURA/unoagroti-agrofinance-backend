@@ -3,7 +3,6 @@ use diesel::{Insertable, Queryable};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Queryable, Serialize, Deserialize)]
-#[diesel(table_name = duplicatas)]
 pub struct Duplicata {
     pub id: i32,
     pub centro_custo_id: i32,

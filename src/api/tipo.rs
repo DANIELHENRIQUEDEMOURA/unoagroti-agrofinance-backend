@@ -4,6 +4,7 @@ use serde::Deserialize;
 use crate::actors::AppState;
 
 use crate::actors::tipo::Atualizar as TipoAtualizar;
+use crate::actors::tipo::CaminhoArquivo as TipoCaminhoArquivo;
 use crate::actors::tipo::Criar as TipoCriar;
 use crate::actors::tipo::Inativar as TipoInativar;
 use crate::actors::tipo::ListarTodos as TipoListarTodos;
@@ -14,7 +15,6 @@ struct InfoNovo {
     tipo: String,
     nome: String,
     descricao: Option<String>,
-    caminho_arquivo: Option<String>,
     chave: Option<String>,
     ordem: Option<i32>,
 }
@@ -25,7 +25,6 @@ struct InfoAtualizar {
     tipo: String,
     nome: String,
     descricao: Option<String>,
-    caminho_arquivo: Option<String>,
     chave: Option<String>,
     ordem: Option<i32>,
 }
@@ -38,7 +37,7 @@ async fn criar(info: web::Json<InfoNovo>, state: Data<AppState>) -> impl Respond
     let tipo = info.tipo.clone();
     let nome = info.nome.clone();
     let descricao = info.descricao.clone();
-    let caminho_arquivo = info.caminho_arquivo.clone();
+
     let chave = info.chave.clone();
 
     match db
@@ -46,7 +45,6 @@ async fn criar(info: web::Json<InfoNovo>, state: Data<AppState>) -> impl Respond
             tipo,
             nome,
             descricao,
-            caminho_arquivo,
             chave,
             ordem: info.ordem,
         })
@@ -58,7 +56,7 @@ async fn criar(info: web::Json<InfoNovo>, state: Data<AppState>) -> impl Respond
     }
 }
 
-// ResType: Tipo
+// ResType: TipoFE
 #[get("/tipo/{id}")]
 async fn pegar(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
@@ -78,7 +76,7 @@ async fn atualizar(info: web::Json<InfoAtualizar>, state: Data<AppState>) -> imp
     let tipo = info.tipo.clone();
     let nome = info.nome.clone();
     let descricao = info.descricao.clone();
-    let caminho_arquivo = info.caminho_arquivo.clone();
+
     let chave = info.chave.clone();
 
     match db
@@ -87,7 +85,6 @@ async fn atualizar(info: web::Json<InfoAtualizar>, state: Data<AppState>) -> imp
             tipo,
             nome,
             descricao,
-            caminho_arquivo,
             chave,
             ordem: info.ordem,
         })
@@ -110,7 +107,18 @@ async fn inativar(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
     }
 }
 
-// ResType: Vec<Tipo>
+// ResType: String
+#[get("/tipo/{id}/caminho-arquivo")]
+async fn caminho_arquivo(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
+    let db = state.as_ref().db.clone();
+
+    match db.send(TipoCaminhoArquivo { id: *id }).await {
+        Ok(caminho_arquivo) => HttpResponse::Ok().json(caminho_arquivo),
+        _ => HttpResponse::InternalServerError().json("Something went wrong"),
+    }
+}
+
+// ResType: Vec<TipoFE>
 #[get("/tipos")]
 async fn listar(state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();

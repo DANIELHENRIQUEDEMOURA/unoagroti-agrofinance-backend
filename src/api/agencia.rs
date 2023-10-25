@@ -4,10 +4,10 @@ use serde::Deserialize;
 
 use crate::actors::AppState;
 
-use crate::actors::agencia::{
-    Atualizar as AgenciaAtualizar, Criar as AgenciaCriar, Listar as AgenciaListar,
-    Pegar as AgenciaPegar,
-};
+use crate::actors::agencia::Atualizar as AgenciaAtualizar;
+use crate::actors::agencia::Criar as AgenciaCriar;
+use crate::actors::agencia::Listar as AgenciaListar;
+use crate::actors::agencia::Pegar as AgenciaPegar;
 
 #[derive(Deserialize)]
 struct InfoNova {

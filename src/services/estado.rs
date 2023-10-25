@@ -33,11 +33,7 @@ pub fn atualizar(
 ) -> QueryResult<Estado> {
     diesel::update(dsl::estados)
         .filter(dsl::id.eq(estado.id))
-        .set((
-            dsl::nome.eq(estado.nome),
-            dsl::sigla.eq(estado.sigla),
-            dsl::codigo_ibge.eq(estado.codigo_ibge),
-        ))
+        .set((dsl::nome.eq(estado.nome), dsl::sigla.eq(estado.sigla)))
         .get_result::<Estado>(conn)
 }
 
@@ -53,5 +49,5 @@ pub fn deletar(
 pub fn listar(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
 ) -> QueryResult<Vec<Estado>> {
-    dsl::estados.get_results::<Estado>(conn)
+    dsl::estados.order(dsl::nome).get_results::<Estado>(conn)
 }

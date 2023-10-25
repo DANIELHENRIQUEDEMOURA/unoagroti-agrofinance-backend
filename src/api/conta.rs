@@ -4,9 +4,10 @@ use serde::Deserialize;
 
 use crate::actors::AppState;
 
-use crate::actors::conta::{
-    Atualizar as ContaAtualizar, Criar as ContaCriar, Listar as ContaListar, Pegar as ContaPegar,
-};
+use crate::actors::conta::Atualizar as ContaAtualizar;
+use crate::actors::conta::Criar as ContaCriar;
+use crate::actors::conta::Listar as ContaListar;
+use crate::actors::conta::Pegar as ContaPegar;
 
 #[derive(Deserialize)]
 struct InfoNova {

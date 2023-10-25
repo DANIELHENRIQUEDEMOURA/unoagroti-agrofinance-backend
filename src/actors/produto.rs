@@ -1,7 +1,9 @@
-use crate::models::{
-    produto::{NovoProduto, Produto},
-    produto_valor::{NovoProdutoValor, ProdutoValor},
-    tipo::Tipo,
+use crate::{
+    models::{
+        produto::{InfoProdutoMelhorEficienciaFE, NovoProduto, Produto},
+        tipo::TipoFE,
+    },
+    types::AgroResult,
 };
 use actix::{Handler, Message};
 use diesel::prelude::*;
@@ -44,82 +46,26 @@ pub struct ListarDoTipo {
 }
 
 #[derive(Message)]
-#[rtype(result = "QueryResult<Vec<Tipo>>")]
+#[rtype(result = "QueryResult<Vec<Produto>>")]
+pub struct ListarExcetoDoTipo {
+    pub tipo: String,
+}
+
+#[derive(Message)]
+#[rtype(result = "QueryResult<Vec<TipoFE>>")]
 pub struct ListarTipos {}
 
 #[derive(Message)]
-#[rtype(result = "QueryResult<Vec<Tipo>>")]
+#[rtype(result = "QueryResult<Vec<TipoFE>>")]
 pub struct ListarUnidadesMedida {}
 
 #[derive(Message)]
-#[rtype(result = "QueryResult<ProdutoValor>")]
-pub struct CriarValor {
-    pub usuario_id: i32,
-    pub produto_id: i32,
-    pub cliente_fornecedor_id: Option<i32>,
-    pub valor: bigdecimal::BigDecimal,
-    pub data: chrono::NaiveDate,
-}
-
-#[derive(Message)]
-#[rtype(result = "QueryResult<ProdutoValor>")]
-pub struct PegarValor {
-    pub valor_id: i32,
-}
-
-#[derive(Message)]
-#[rtype(result = "QueryResult<ProdutoValor>")]
-pub struct AtualizarValor {
-    pub id: i32,
-    pub usuario_id: i32,
-    pub produto_id: i32,
-    pub cliente_fornecedor_id: Option<i32>,
-    pub valor: bigdecimal::BigDecimal,
-    pub data: chrono::NaiveDate,
-}
-
-#[derive(Message)]
-#[rtype(result = "QueryResult<Vec<ProdutoValor>>")]
-pub struct ListarValores {
-    pub produto_id: i32,
-}
-
-#[derive(Message)]
-#[rtype(result = "QueryResult<Produto>")]
+#[rtype(result = "AgroResult<InfoProdutoMelhorEficienciaFE>")]
 pub struct MelhorEficiencia {
-    pub produto_plantando_id: i32,
-    pub produto_usar_id: i32,
     pub pratica_agricola_id: i32,
+    pub produto_plantado_id: i32,
+    pub produto_usar_id: i32,
 }
-
-/*
-select
-    s.id as safra_id,
-    s.peso_colhido,
-    sum(ep.quantidade) / s.area_he as quantidade_por_ha
-from
-    safras s
-    join safra_uso_produtos sup on sup.safra_id = s.id
-    join estoque_produtos ep on ep.id = sup.lancamento_baixa_estoque_id
-where
-    sup.pratica_agricola_id = 1
-    and ep.produto_id = 1
-group by
-    1, 2
-
-
-select
-    sum(ep.quantidade) / s.area_he as quantidade_por_ha
-from
-    safras s
-    join safra_uso_produtos sup on sup.safra_id = s.id
-    join estoque_produtos ep on ep.id = sup.lancamento_baixa_estoque_id
-group by
-    s.id,
-    s.peso_colhido,
-    sup.pratica_agricola_id,
-    ep.produto_id
-*/
 
 impl Handler<Criar> for DbActor {
     type Result = QueryResult<Produto>;
@@ -190,8 +136,24 @@ impl Handler<ListarDoTipo> for DbActor {
     }
 }
 
+impl Handler<ListarExcetoDoTipo> for DbActor {
+    type Result = QueryResult<Vec<Produto>>;
+
+    fn handle(&mut self, info: ListarExcetoDoTipo, _: &mut Self::Context) -> Self::Result {
+        let mut conn = self.0.get().expect("Unable to get a connection");
+        let tipo = crate::services::tipo::pegar_pelo_tipo_chave(
+            &mut conn,
+            "PRODUTO_TIPO".to_string(),
+            info.tipo.clone(),
+        );
+        let tipo = crate::match_ok_return_err!(tipo);
+
+        crate::services::produto::listar_exceto_do_tipo(&mut conn, tipo.id)
+    }
+}
+
 impl Handler<ListarTipos> for DbActor {
-    type Result = QueryResult<Vec<Tipo>>;
+    type Result = QueryResult<Vec<TipoFE>>;
 
     fn handle(&mut self, _: ListarTipos, _: &mut Self::Context) -> Self::Result {
         let mut conn = self.0.get().expect("Unable to get a connection");
@@ -200,7 +162,7 @@ impl Handler<ListarTipos> for DbActor {
 }
 
 impl Handler<ListarUnidadesMedida> for DbActor {
-    type Result = QueryResult<Vec<Tipo>>;
+    type Result = QueryResult<Vec<TipoFE>>;
 
     fn handle(&mut self, _: ListarUnidadesMedida, _: &mut Self::Context) -> Self::Result {
         let mut conn = self.0.get().expect("Unable to get a connection");
@@ -208,57 +170,16 @@ impl Handler<ListarUnidadesMedida> for DbActor {
     }
 }
 
-impl Handler<CriarValor> for DbActor {
-    type Result = QueryResult<ProdutoValor>;
+impl Handler<MelhorEficiencia> for DbActor {
+    type Result = AgroResult<InfoProdutoMelhorEficienciaFE>;
 
-    fn handle(&mut self, info: CriarValor, _: &mut Self::Context) -> Self::Result {
+    fn handle(&mut self, info: MelhorEficiencia, _: &mut Self::Context) -> Self::Result {
         let mut conn = self.0.get().expect("Unable to get a connection");
-        crate::services::produto_valor::criar(
+        crate::services::produto::melhor_eficiencia(
             &mut conn,
-            NovoProdutoValor {
-                usuario_id: info.usuario_id,
-                produto_id: info.produto_id,
-                cliente_fornecedor_id: info.cliente_fornecedor_id,
-                valor: info.valor,
-                data: info.data,
-            },
+            info.pratica_agricola_id,
+            info.produto_plantado_id,
+            info.produto_usar_id,
         )
-    }
-}
-
-impl Handler<PegarValor> for DbActor {
-    type Result = QueryResult<ProdutoValor>;
-
-    fn handle(&mut self, info: PegarValor, _: &mut Self::Context) -> Self::Result {
-        let mut conn = self.0.get().expect("Unable to get a connection");
-        crate::services::produto_valor::pegar(&mut conn, info.valor_id)
-    }
-}
-
-impl Handler<AtualizarValor> for DbActor {
-    type Result = QueryResult<ProdutoValor>;
-
-    fn handle(&mut self, info: AtualizarValor, _: &mut Self::Context) -> Self::Result {
-        let mut conn = self.0.get().expect("Unable to get a connection");
-        crate::services::produto_valor::atualizar(
-            &mut conn,
-            ProdutoValor {
-                id: info.id,
-                usuario_id: info.usuario_id,
-                produto_id: info.produto_id,
-                cliente_fornecedor_id: info.cliente_fornecedor_id,
-                valor: info.valor,
-                data: info.data,
-            },
-        )
-    }
-}
-
-impl Handler<ListarValores> for DbActor {
-    type Result = QueryResult<Vec<ProdutoValor>>;
-
-    fn handle(&mut self, info: ListarValores, _: &mut Self::Context) -> Self::Result {
-        let mut conn = self.0.get().expect("Unable to get a connection");
-        crate::services::produto_valor::listar(&mut conn, info.produto_id)
     }
 }

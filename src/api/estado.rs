@@ -6,12 +6,12 @@ use crate::actors::AppState;
 use crate::actors::estado::Atualizar as EstadoAtualizar;
 use crate::actors::estado::Criar as EstadoCriar;
 use crate::actors::estado::Listar as EstadosListar;
+use crate::actors::estado::Pegar as EstadoPegar;
 
 #[derive(Deserialize)]
 struct InfoCriar {
     nome: String,
     sigla: String,
-    codigo_ibge: i32,
 }
 
 #[derive(Deserialize)]
@@ -19,7 +19,6 @@ struct InfoAtualizar {
     id: i32,
     nome: String,
     sigla: String,
-    codigo_ibge: i32,
 }
 
 // ResType: Estado
@@ -31,10 +30,20 @@ async fn criar(info: web::Json<InfoCriar>, state: Data<AppState>) -> impl Respon
         .send(EstadoCriar {
             nome: info.nome.clone(),
             sigla: info.sigla.clone(),
-            codigo_ibge: info.codigo_ibge,
         })
         .await
     {
+        Ok(Ok(estado)) => HttpResponse::Ok().json(estado),
+        _ => HttpResponse::InternalServerError().json("Something went wrong"),
+    }
+}
+
+// ResType: Estado
+#[get("/estado/{id}")]
+async fn pegar(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
+    let db = state.as_ref().db.clone();
+
+    match db.send(EstadoPegar { id: *id }).await {
         Ok(Ok(estado)) => HttpResponse::Ok().json(estado),
         _ => HttpResponse::InternalServerError().json("Something went wrong"),
     }
@@ -50,7 +59,6 @@ async fn atualizar(info: web::Json<InfoAtualizar>, state: Data<AppState>) -> imp
             id: info.id,
             nome: info.nome.clone(),
             sigla: info.sigla.clone(),
-            codigo_ibge: info.codigo_ibge,
         })
         .await
     {

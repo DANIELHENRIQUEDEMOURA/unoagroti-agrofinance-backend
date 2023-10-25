@@ -159,7 +159,6 @@ diesel::table! {
         nome -> Varchar,
         #[max_length = 2]
         sigla -> Varchar,
-        codigo_ibge -> Int4,
     }
 }
 
@@ -213,7 +212,6 @@ diesel::table! {
         estado_id -> Int4,
         #[max_length = 50]
         nome -> Varchar,
-        codigo_ibge -> Int4,
     }
 }
 
@@ -292,7 +290,7 @@ diesel::table! {
         produto_plantado_id -> Int4,
         #[max_length = 50]
         talhao -> Varchar,
-        area_he -> Numeric,
+        area_ha -> Numeric,
         data_plantio -> Nullable<Date>,
         data_colheita -> Nullable<Date>,
         peso_colhido -> Nullable<Numeric>,
@@ -318,8 +316,6 @@ diesel::table! {
         #[max_length = 50]
         nome -> Varchar,
         descricao -> Nullable<Text>,
-        #[max_length = 100]
-        caminho_arquivo -> Nullable<Varchar>,
         #[max_length = 30]
         chave -> Nullable<Varchar>,
         ordem -> Nullable<Int4>,
