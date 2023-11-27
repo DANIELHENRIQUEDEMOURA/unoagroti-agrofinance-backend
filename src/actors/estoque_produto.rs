@@ -1,4 +1,7 @@
-use crate::models::estoque_produto::{EstoqueProduto, EstoqueProdutoFE, NovoEstoqueProduto};
+use crate::{
+    models::estoque_produto::{EstoqueProduto, EstoqueProdutoFE, NovoEstoqueProduto},
+    types::PaginateResult,
+};
 use actix::{Handler, Message};
 use diesel::prelude::*;
 
@@ -38,9 +41,17 @@ pub struct Deletar {
 }
 
 #[derive(Message)]
-#[rtype(result = "QueryResult<Vec<EstoqueProdutoFE>>")]
-pub struct Listar {
+#[rtype(result = "PaginateResult<Vec<EstoqueProdutoFE>>")]
+pub struct Paginacao {
     pub estoque_id: i32,
+    pub pagination: actix_web_pagination::Pagination,
+    pub filtros: PaginacaoFiltros,
+}
+
+pub struct PaginacaoFiltros {
+    pub produto: Option<String>,
+    pub quantidade: Option<bigdecimal::BigDecimal>,
+    pub data: Option<chrono::NaiveDate>,
 }
 
 impl Handler<Criar> for DbActor {
@@ -102,11 +113,19 @@ impl Handler<Deletar> for DbActor {
     }
 }
 
-impl Handler<Listar> for DbActor {
-    type Result = QueryResult<Vec<EstoqueProdutoFE>>;
+impl Handler<Paginacao> for DbActor {
+    type Result = PaginateResult<Vec<EstoqueProdutoFE>>;
 
-    fn handle(&mut self, info: Listar, _: &mut Self::Context) -> Self::Result {
+    fn handle(&mut self, info: Paginacao, _: &mut Self::Context) -> Self::Result {
         let mut conn = self.0.get().expect("Unable to get a connection");
-        crate::services::estoque_produto::listar_fe_no_estoque_id(&mut conn, info.estoque_id)
+
+        crate::services::estoque_produto::listar_fe_no_estoque_id(
+            &mut conn,
+            info.estoque_id,
+            info.pagination,
+            info.filtros.produto,
+            info.filtros.quantidade,
+            info.filtros.data,
+        )
     }
 }

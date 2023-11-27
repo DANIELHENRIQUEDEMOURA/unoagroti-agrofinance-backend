@@ -6,7 +6,8 @@ use diesel::{
 
 use crate::{
     db::schema::produto_valores::dsl,
-    models::produto_valor::{NovoProdutoValor, ProdutoValor},
+    match_ok_return_err,
+    models::produto_valor::{NovoProdutoValor, ProdutoValor, ProdutoValorMaisRecente},
 };
 
 pub fn criar(
@@ -60,4 +61,27 @@ pub fn listar(
         .order((dsl::data.desc(), dsl::valor))
         .filter(dsl::produto_id.eq(produto_id))
         .get_results::<ProdutoValor>(conn)
+}
+
+pub fn valor_mais_recente_para_produto(
+    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+    produto_id: i32,
+) -> QueryResult<Option<ProdutoValorMaisRecente>> {
+    let sql = format!(
+        "select
+            sum(valor) / count(1) as media_ultimos_30_dias,
+            (select valor from produto_valores where produto_id = {} order by data desc, valor desc limit 1) as ultimo_valor
+        from produto_valores
+        where produto_id = {} and data >= current_date - interval '30 days'",
+        produto_id, produto_id
+    );
+
+    let valor = diesel::sql_query(sql).load::<ProdutoValorMaisRecente>(conn);
+    let valor = match_ok_return_err!(valor);
+
+    if let Some(primeiro_valor) = valor.first() {
+        return Ok(Some(primeiro_valor.clone()));
+    }
+
+    Ok(None)
 }

@@ -1,5 +1,3 @@
-use std::borrow::BorrowMut;
-
 use diesel::{
     prelude::*,
     r2d2::{ConnectionManager, PooledConnection},
@@ -10,6 +8,7 @@ use crate::{
     db::schema::estados::dsl as dsl_estados,
     db::schema::municipios::dsl,
     models::municipio::{Municipio, MunicipioFE, NovoMunicipio},
+    types::{PaginateData, PaginateResult},
 };
 
 pub fn criar(
@@ -45,22 +44,44 @@ pub fn atualizar(
 
 pub fn listar_fe(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+    pagination: actix_web_pagination::Pagination,
     filtro_estado_nome: Option<String>,
     filtro_nome: Option<String>,
-) -> QueryResult<Vec<MunicipioFE>> {
-    let mut query = dsl::municipios
-        .inner_join(dsl_estados::estados)
+) -> PaginateResult<Vec<MunicipioFE>> {
+    macro_rules! monta_query {
+        ($filtro_estado_nome:expr, $filtro_nome:expr) => {{
+            let mut query = dsl::municipios
+                .inner_join(dsl_estados::estados)
+                .into_boxed();
+
+            if let Some(ref filtro) = filtro_estado_nome {
+                query = query.filter(dsl_estados::sigla.eq(filtro));
+            }
+
+            if let Some(ref filtro) = filtro_nome {
+                query = query.filter(dsl::nome.ilike(format!("%{}%", filtro)));
+            }
+
+            query
+        }};
+    }
+
+    let query = monta_query!(filtro_estado_nome, filtro_nome);
+    let dados = query
         .select((dsl::id, dsl::estado_id, dsl_estados::sigla, dsl::nome))
         .order((dsl::estado_id, dsl::nome))
-        .into_boxed();
+        .limit(pagination.per_page().into())
+        .offset((pagination.page() * pagination.per_page()).into())
+        .get_results::<MunicipioFE>(conn);
 
-    if let Some(filtro) = filtro_estado_nome {
-        query = query.filter(dsl_estados::sigla.eq(filtro));
-    }
+    let dados = crate::match_ok_return_err!(dados);
 
-    if let Some(filtro) = filtro_nome {
-        query = query.filter(dsl::nome.ilike(filtro));
-    }
+    let query = monta_query!(filtro_estado_nome, filtro_nome);
+    let total_registros = query.count().get_result::<i64>(conn);
+    let total_registros = crate::match_ok_return_err!(total_registros);
 
-    query.get_results::<MunicipioFE>(conn)
+    Ok(PaginateData {
+        dados,
+        total_registros,
+    })
 }

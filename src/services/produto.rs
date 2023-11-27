@@ -1,3 +1,4 @@
+use bigdecimal::Zero;
 use diesel::{
     prelude::*,
     r2d2::{ConnectionManager, PooledConnection},
@@ -10,7 +11,7 @@ use crate::{
         InfoProdutoMelhorEficienciaFE, InfoProdutoMelhorEficienciaTecnicaFinanceiraFE, NovoProduto,
         Produto,
     },
-    types::{AgroError, AgroResult},
+    types::{AgroError, AgroResult, PaginateResult, PaginateData}, match_ok_return_agro_err,
 };
 
 pub fn criar(
@@ -52,6 +53,64 @@ pub fn listar(
     dsl::produtos.order(dsl::nome).get_results::<Produto>(conn)
 }
 
+pub fn listar_com_filtros(
+    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+    id: Option<i32>,
+    filtro_nome: Option<String>,
+) -> QueryResult<Vec<Produto>> {
+    let mut query = dsl::produtos.into_boxed();
+
+    if let Some(ref filtro) = id {
+        query = query.filter(dsl::id.eq(filtro));
+    }
+
+    if let Some(ref filtro) = filtro_nome {
+        query = query.filter(dsl::nome.ilike(format!("%{}%", filtro)));
+    }
+
+    query.order(dsl::nome).limit(20).get_results::<Produto>(conn)
+}
+
+pub fn paginate(
+    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+    pagination: actix_web_pagination::Pagination,
+    filtro_tipo_id: Option<i32>,
+    filtro_nome: Option<String>,
+) -> PaginateResult<Vec<Produto>> {
+    macro_rules! monta_query {
+        ($filtro_tipo_id:expr, $filtro_nome:expr) => {{
+            let mut query = dsl::produtos.into_boxed();
+
+            if let Some(ref filtro) = filtro_tipo_id {
+                query = query.filter(dsl::tipo_id.eq(filtro));
+            }
+
+            if let Some(ref filtro) = filtro_nome {
+                query = query.filter(dsl::nome.ilike(format!("%{}%", filtro)));
+            }
+
+            query
+        }};
+    }
+
+    let query = monta_query!(filtro_tipo_id, filtro_nome);
+    let dados = crate::include_query_pagination!(
+        query.order((dsl::tipo_id, dsl::nome)),
+        pagination
+    ).get_results::<Produto>(conn);
+
+    let dados = crate::match_ok_return_err!(dados);
+
+    let query = monta_query!(filtro_tipo_id, filtro_nome);
+    let total_registros = query.count().get_result::<i64>(conn);
+    let total_registros = crate::match_ok_return_err!(total_registros);
+
+    Ok(PaginateData {
+        dados,
+        total_registros,
+    })
+}
+
 pub fn listar_do_tipo(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
     tipo_id: i32,
@@ -69,6 +128,7 @@ pub fn listar_exceto_do_tipo(
     dsl::produtos
         .filter(dsl::tipo_id.ne(tipo_id))
         .order(dsl::nome)
+        .limit(50)
         .get_results::<Produto>(conn)
 }
 
@@ -81,10 +141,11 @@ pub fn melhor_eficiencia(
     let erro_sem_dados = Err(AgroError::Custom(
         "Infelizamente não temos dados suficientes para indicar a dosagem que resulta na melhor eficiência do produto",
     ));
+
     let base_sql = format!(
         "select
             s.peso_colhido,
-            sum(ep.quantidade) / s.area_ha as quantidade_por_ha
+            round(sum(ep.quantidade) / s.area_he, 2) as quantidade_por_he
         from
             safras s
             join safra_uso_produtos sup on sup.safra_id = s.id
@@ -99,15 +160,15 @@ pub fn melhor_eficiencia(
         pratica_agricola_id, produto_plantado_id, produto_usar_id
     );
 
-    let melhor_tecnica = diesel::sql_query(format!("{} s.peso_colhido desc", base_sql))
+    let info_eficiencia = diesel::sql_query(format!("{} sum(ep.quantidade) / s.area_he", base_sql))
         .load::<InfoProdutoMelhorEficienciaTecnicaFinanceiraFE>(conn);
 
-    let melhor_tecnica = match melhor_tecnica {
-        Ok(melhor_tecnica) => {
-            if melhor_tecnica.is_empty(){
+    let info_eficiencia = match info_eficiencia {
+        Ok(info_eficiencia) => {
+            if info_eficiencia.is_empty(){
                 return erro_sem_dados;
             } else {
-                melhor_tecnica   
+                info_eficiencia   
             }
         },
         _ => {
@@ -117,10 +178,25 @@ pub fn melhor_eficiencia(
         }
     };
 
-    let melhor_financeira = diesel::sql_query(format!(
-        "{} s.peso_colhido / (sum(ep.quantidade) / s.area_ha) desc",
-        base_sql
-    ))
+    let melhor_tecnica = diesel::sql_query(format!("{} s.peso_colhido desc limit 1", base_sql))
+    .load::<InfoProdutoMelhorEficienciaTecnicaFinanceiraFE>(conn);
+
+    let melhor_tecnica = match melhor_tecnica {
+        Ok(melhor_tecnica) => {
+            if melhor_tecnica.is_empty(){
+                return erro_sem_dados;
+            } else {
+                melhor_tecnica.first().cloned().unwrap()
+            }
+        },
+        _ => {
+            return Err(AgroError::Custom(
+                "Não foi possivel localizar a informações para definir a melhor performance tecnica, contate o suporte!!",
+            ))
+        }
+    };
+
+    let melhor_financeira = diesel::sql_query(format!("{} s.peso_colhido / (sum(ep.quantidade) / s.area_he) desc limit 1", base_sql))
     .load::<InfoProdutoMelhorEficienciaTecnicaFinanceiraFE>(conn);
 
     let melhor_financeira = match melhor_financeira {
@@ -128,21 +204,46 @@ pub fn melhor_eficiencia(
             if melhor_financeira.is_empty(){
                 return erro_sem_dados;
             } else {
-                melhor_financeira   
+                melhor_financeira.first().cloned().unwrap()
             }
         },
         _ => {
             return Err(AgroError::Custom(
-                "Não foi possivel localizar a informações para definir a melhor performance financeira, contate o suporte!!",
+                "Não foi possivel localizar a informações para definir a melhor performance tecnica, contate o suporte!!",
             ))
         }
     };
+
+    let mut custo_rec_financeira = bigdecimal::BigDecimal::zero();
+    let mut custo_rec_tecnica = bigdecimal::BigDecimal::zero();
+    let mut custo_defasadao = true;
+
+    let valor_mais_recente = super::produto_valor::valor_mais_recente_para_produto(conn, produto_usar_id);
+    let valor_mais_recente = match_ok_return_agro_err!(valor_mais_recente);
+
+    match valor_mais_recente {
+        Some(valor_mais_recente) => {
+            if let Some(media_ultimos_30_dias) = valor_mais_recente.media_ultimos_30_dias {
+                custo_rec_financeira = media_ultimos_30_dias.clone() * melhor_financeira.quantidade_por_he.clone();
+                custo_rec_tecnica = media_ultimos_30_dias * melhor_tecnica.quantidade_por_he.clone();
+                custo_defasadao = false;
+            } else if let Some(ultimo_valor) = valor_mais_recente.ultimo_valor {
+                custo_rec_financeira = ultimo_valor.clone() * melhor_financeira.quantidade_por_he.clone();
+                custo_rec_tecnica = ultimo_valor * melhor_tecnica.quantidade_por_he.clone();
+            }
+        },
+        None => {},
+    }
 
     Ok(InfoProdutoMelhorEficienciaFE {
         pratica_agricola_id,
         produto_plantado_id,
         produto_usar_id,
-        tecnica: melhor_tecnica,
-        financeira: melhor_financeira,
+        info_eficiencia,
+        quantidade_rec_financeira: melhor_financeira.quantidade_por_he,
+        quantidade_rec_tecnica: melhor_tecnica.quantidade_por_he,
+        custo_rec_financeira: custo_rec_financeira.round(2), 
+        custo_rec_tecnica: custo_rec_tecnica.round(2), 
+        custo_defasadao, 
     })
 }

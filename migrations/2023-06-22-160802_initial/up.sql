@@ -260,7 +260,8 @@ create table duplicata_parcelas (
     valor_juros numeric(5, 2) not null,
     valor_desconto numeric(8, 2) not null,
     valor_aberto numeric(10, 2) not null,
-    status char(1) not null,
+    status char(1) not null check (status in ('A', 'F', 'E')),
+    data_ultimo_pagamento date,
     criado_as timestamp without time zone not null
 );
 create trigger set_criado_as before insert on duplicata_parcelas for each row execute procedure trigger_set_criado_as();
@@ -269,14 +270,11 @@ create table duplicata_parcela_hists (
     id serial not null primary key,
     duplicata_parcela_id integer not null references duplicata_parcelas(id),
     usuario_id integer not null references usuarios(id),
-    valor_cobrado numeric(10, 2) not null,
-    valor_pago numeric(10, 2) not null,
+    valor numeric(10, 2) not null,
     valor_multa numeric(5, 2) not null,
     valor_juros numeric(5, 2) not null,
     valor_desconto numeric(8, 2) not null,
-    status char(1) not null,
     tipo_lancamento char(1) not null,
-    sinal smallint not null,
     detalhes text,
     data_movimento date not null,
     criado_as timestamp without time zone not null
@@ -291,7 +289,7 @@ create table produtos (
     nome varchar(100) not null,
     descricao varchar
 );
-insert into produtos (tipo_id, unidade_medida_id, nome) values
+/*insert into produtos (tipo_id, unidade_medida_id, nome) values
 -- Adubo
 (2, 25, 'Nitrato de amônio'),
 (2, 25, 'Sulfato de amônio'),
@@ -497,7 +495,7 @@ insert into produtos (tipo_id, unidade_medida_id, nome) values
 (6, 25, 'Fluthiacet-methyl'),
 (6, 25, 'Metsulfuron-methyl'),
 (6, 25, 'Haloxyfop-methyl'),
-(6, 25, 'Linuron');
+(6, 25, 'Linuron');*/
 
 create table estoques (
     id serial not null primary key,
@@ -532,6 +530,7 @@ create table cliente_fornecedores (
     inscricao_estadual varchar(20),
     inscricao_municipal varchar(20)
 );
+insert into cliente_fornecedores (pessoa_id) values (1);
 
 create table fazendas (
     id serial not null primary key,
@@ -548,7 +547,7 @@ create table safras (
     centro_custo_id integer not null references centro_custos(id),
     produto_plantado_id integer not null references produtos(id),
     talhao varchar(50) not null,
-    area_ha numeric(8, 2) not null,
+    area_he numeric(8, 2) not null,
     data_plantio date,
     data_colheita date,
     peso_colhido numeric(9, 2)
@@ -559,7 +558,7 @@ create table safra_uso_produtos (
     id serial not null primary key,
     safra_id integer not null references safras(id),
     pratica_agricola_id integer not null references tipos(id),
-    lancamento_baixa_estoque_id integer not null references estoque_produtos(id),
+    lancamento_baixa_estoque_id integer not null references estoque_produtos(id) unique,
     descricao text
 );
 

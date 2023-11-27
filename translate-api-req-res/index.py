@@ -11,13 +11,7 @@ arquivos_struct.append('./src/types.rs')
 # arquivos_struct = []
 
 arquivos_api = os.listdir(caminho_base_arquivos_api_rust)
-# arquivos_api = ['contas_a_pagar.rs']
-
-structs_data = {
-    'None': 'null',
-    'String': 'string',
-    'HashMap<String, String>': '{ [index in string]: string }'
-}
+# arquivos_api = ['municipio.rs']
 
 map_tipos = {
     'i32': 'number',
@@ -27,7 +21,10 @@ map_tipos = {
     'chrono::NaiveDate': 'Date',
     'bool': 'boolean',
     'i16': 'number',
-    'chrono::NaiveDateTime': 'string'
+    'chrono::NaiveDateTime': 'string',
+    'None': 'null',
+    'String': 'string',
+    'HashMap<String, String>': '{ [index in string]: string }',
 }
 
 def monta_struct(conteudo: str, structs_mesmo_arquivo = {}):
@@ -56,8 +53,8 @@ def monta_struct(conteudo: str, structs_mesmo_arquivo = {}):
             eh_lista = True
             t = t[len('Vec<'):-1]
 
-        if t in structs_data.keys():
-            campos[n] = structs_data[t]
+        if t in map_tipos.keys():
+            campos[n] = map_tipos[t]
 
             if eh_lista:
                 campos[n] = '{ ' + ', '.join([f'{k}: {v}' for k, v in campos[n].items()]) + ' }[]'
@@ -107,7 +104,14 @@ def monta_route(structs: dict, conteudo: str):
             if type(tipo_parametro) == str:
                 tipo_parametro = {nome_parametro: tipo_parametro}
 
-            forma_envio_parametro = 'body' if parametro.find('web::Path') == -1 else 'route'
+            forma_envio_parametro = 'body'
+            if parametro.find('web::Path') != -1:
+                forma_envio_parametro = 'route'
+            elif parametro.find('web::Query') != -1:
+                forma_envio_parametro = parametro.split(':')[0]
+            elif parametro.find('actix_web_pagination::Pagination') != -1:
+                forma_envio_parametro = parametro.split(':')[0]
+                tipo_parametro = {'page': 'number'}
 
             rota['params'][forma_envio_parametro] = tipo_parametro
 
@@ -135,6 +139,7 @@ def monta_req_type_parametros(rota, tipo_param_req_res):
         if 'route' in rota['params']:
             for parametro_nome, parametro_tipo in rota['params']['route'].items():
                 parametros.append(f'{parametro_nome}: {parametro_tipo}')
+            del rota['params']['route']
 
         if 'body' in rota['params']:
             campos = []
@@ -146,8 +151,24 @@ def monta_req_type_parametros(rota, tipo_param_req_res):
 
             req_type += ', '.join(campos)
             req_type += ' }\n'
+            del rota['params']['body']
 
             parametros.append('body: ' + tipo_param_req_res + 'Req')
+
+        for nome_var in rota['params']:
+            campos = []
+
+            complemento_req_type = nome_var.title()
+
+            req_type += 'export type ' + tipo_param_req_res + complemento_req_type+' = { '
+
+            for parametro_dinamico_nome, parametro_dinamico_tipo in rota['params'][nome_var].items():
+                campos.append(f'{parametro_dinamico_nome}: {parametro_dinamico_tipo}')
+
+            req_type += ', '.join(campos)
+            req_type += ' }\n'
+
+            parametros.append(nome_var + ': ' + tipo_param_req_res + complemento_req_type)
 
     return [req_type, parametros]
 
@@ -176,14 +197,25 @@ def monta_arquivo(nome_arquivo, rotas, structs: dict):
 
         res_type = rota['res_type']
 
-        lista = ''
-        if rota['res_type'].startswith('Vec<'):
-            lista = '[]'
+        pre_data_res = ''
+        pos_data_res = ''
+        if res_type.startswith('PaginateData<'):
+            res_type = res_type[13:-1]
+
+            pre_data_res = '{ dados: '
+
+            if res_type.startswith('Vec<'):
+                res_type = res_type[4:-1]
+                pos_data_res += '[]'
+
+            pos_data_res += ', total_registros: number }'
+        elif res_type.startswith('Vec<'):
             res_type = res_type[4:-1]
+            pos_data_res += '[]'
 
         data_res = monta_campos_data_res_req(structs[res_type])
 
-        arquivo_final += 'export type ' + tipo_param_req_res + 'Res = ' + data_res + lista + '\n\n'
+        arquivo_final += 'export type ' + tipo_param_req_res + 'Res = ' + pre_data_res + data_res + pos_data_res + '\n\n'
 
         eh_async = 'async '
         for nome_funcao, funcao_request in funcoes:
@@ -192,7 +224,17 @@ def monta_arquivo(nome_arquivo, rotas, structs: dict):
 
             funcao = 'const ' + nome_funcao + ' = ' + eh_async + '('
             funcao += ', '.join(parametros) + ') => ' + funcao_request + '<' + tipo_param_req_res + 'Res>(`' + rota['url'].replace('{', '${') + '`'
-            funcao += (', body' if funcao.find('body: ') != -1 else '') + ')'
+            funcao += ', body' if funcao.find('body: ') != -1 else ''
+            funcao += ', pagination' if funcao.find('pagination: ') != -1 else ''
+
+            # Se tem filtro mas não tem paginação
+            if funcao.find('pagination: ') == -1 and funcao.find('filtros: ') != -1:
+                funcao += ', undefined, filtros'
+                funcao = funcao.replace('filtros: ', 'filtros?: ')
+
+            funcao += ', filtros' if funcao.find('filtros: ') != -1 else ''
+
+            funcao += ')'
 
             arquivo_final += funcao + '\n'
             eh_async = ''
@@ -219,13 +261,13 @@ for arquivo_data in arquivos_struct:
         string_structs = re.findall(r'struct\ \w+\ *\{[\s\S]*?\}', conteudo)
         for string_struct in string_structs:
             nome, campos = monta_struct(string_struct)
-            structs_data[nome] = campos
+            map_tipos[nome] = campos
 
 for arquivo_api in arquivos_api:
     if arquivo_api == 'mod.rs':
         continue
 
-    structs = {}
+    structs = {'pagination:actix_web_pagination::Paginatio': '{ page: number }'}
     routes = []
 
     with open(caminho_base_arquivos_api_rust + arquivo_api) as arquivo:
@@ -244,7 +286,7 @@ for arquivo_api in arquivos_api:
         for string_route in string_routes:
             routes.append(monta_route(structs, string_route))
 
-    arquivo_final = monta_arquivo(arquivo_api.replace('.rs', ''), routes, structs_data)
+    arquivo_final = monta_arquivo(arquivo_api.replace('.rs', ''), routes, map_tipos)
     if not arquivo_final:
         continue
 

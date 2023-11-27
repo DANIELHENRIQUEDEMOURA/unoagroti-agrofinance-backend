@@ -5,8 +5,8 @@ use crate::actors::AppState;
 
 use crate::actors::municipio::Atualizar as MunicipioAtualizar;
 use crate::actors::municipio::Criar as MunicipioCriar;
-use crate::actors::municipio::Listar as MunicipiosListar;
-use crate::actors::municipio::ListarFiltros as MunicipiosListarFiltros;
+use crate::actors::municipio::Paginacao as MunicipiosPaginacao;
+use crate::actors::municipio::PaginacaoFiltros as MunicipiosPaginacaoFiltros;
 use crate::actors::municipio::Pegar as MunicipioPegar;
 
 #[derive(Deserialize)]
@@ -23,7 +23,7 @@ struct InfoAtualizar {
 }
 
 #[derive(Deserialize)]
-struct FiltroListar {
+struct FiltroPaginacao {
     estado_sigla: Option<String>,
     nome: Option<String>,
 }
@@ -74,17 +74,22 @@ async fn atualizar(info: web::Json<InfoAtualizar>, state: Data<AppState>) -> imp
     }
 }
 
-// ResType: Vec<MunicipioFE>
-#[get("/municipios")]
-async fn listar(filtros: web::Query<FiltroListar>, state: Data<AppState>) -> impl Responder {
+// ResType: PaginateData<Vec<MunicipioFE>>
+#[get("/municipios/paginate")]
+async fn paginate(
+    pagination: actix_web_pagination::Pagination,
+    filtros: web::Query<FiltroPaginacao>,
+    state: Data<AppState>,
+) -> impl Responder {
     let db = state.as_ref().db.clone();
 
     match db
-        .send(MunicipiosListar {
-            filtros: MunicipiosListarFiltros {
+        .send(MunicipiosPaginacao {
+            filtros: MunicipiosPaginacaoFiltros {
                 estado_sigla: filtros.estado_sigla.clone(),
                 nome: filtros.nome.clone(),
             },
+            pagination,
         })
         .await
     {

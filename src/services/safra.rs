@@ -10,6 +10,7 @@ use crate::{
     db::schema::safras::dsl,
     db::schema::tipos::dsl as dsl_tipos,
     models::safra::{NovaSafra, Safra, SafraFE},
+    types::{PaginateData, PaginateResult},
 };
 
 pub fn criar(
@@ -40,7 +41,7 @@ pub fn pegar_fe(
         f.nome as fazenda,
         p.nome as produto_plantado,
         s.talhao,
-        s.area_ha,
+        s.area_he,
         s.data_plantio,
         s.data_colheita,
         s.peso_colhido
@@ -82,7 +83,7 @@ pub fn pegar_fe(
             dsl_produtos::id,
             dsl_produtos::nome,
             dsl::talhao,
-            dsl::area_ha,
+            dsl::area_he,
             dsl::data_plantio,
             dsl::data_colheita,
             dsl::peso_colhido,
@@ -104,7 +105,7 @@ pub fn atualizar(
             dsl::centro_custo_id.eq(safra.centro_custo_id),
             dsl::produto_plantado_id.eq(safra.produto_plantado_id),
             dsl::talhao.eq(safra.talhao),
-            dsl::area_ha.eq(safra.area_ha),
+            dsl::area_he.eq(safra.area_he),
             dsl::data_plantio.eq(safra.data_plantio),
             dsl::data_colheita.eq(safra.data_colheita),
             dsl::peso_colhido.eq(safra.peso_colhido),
@@ -124,9 +125,63 @@ pub fn deletar(
 pub fn listar_da_entidade(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
     entidade_id: i32,
-) -> QueryResult<Vec<Safra>> {
-    dsl::safras
-        .filter(dsl::entidade_id.eq(entidade_id))
-        .order(dsl::talhao)
-        .get_results::<Safra>(conn)
+    pagination: actix_web_pagination::Pagination,
+    filtro_talhao: Option<String>,
+    filtro_data_plantio: Option<chrono::NaiveDate>,
+    filtro_data_colheita: Option<chrono::NaiveDate>,
+    filtro_peso_colhido: Option<bigdecimal::BigDecimal>,
+) -> PaginateResult<Vec<Safra>> {
+    macro_rules! monta_query {
+        ($filtro_talhao:expr, $filtro_data_plantio:expr, $filtro_data_colheita:expr, $filtro_peso_colhido:expr) => {{
+            let mut query = dsl::safras
+                .filter(dsl::entidade_id.eq(entidade_id))
+                .into_boxed();
+
+            if let Some(ref filtro) = filtro_talhao {
+                query = query.filter(dsl::talhao.ilike(format!("%{}%", filtro)));
+            }
+
+            if let Some(ref filtro) = filtro_data_plantio {
+                query = query.filter(dsl::data_plantio.eq(filtro));
+            }
+
+            if let Some(ref filtro) = filtro_data_colheita {
+                query = query.filter(dsl::data_colheita.eq(filtro));
+            }
+
+            if let Some(ref filtro) = filtro_peso_colhido {
+                query = query.filter(dsl::peso_colhido.eq(filtro));
+            }
+
+            query
+        }};
+    }
+
+    let query = monta_query!(
+        filtro_talhao,
+        filtro_data_plantio,
+        filtro_data_colheita,
+        filtro_peso_colhido
+    );
+    let dados = query
+        .order((dsl::data_plantio.desc(), dsl::talhao))
+        .limit(pagination.per_page().into())
+        .offset((pagination.page() * pagination.per_page()).into())
+        .get_results::<Safra>(conn);
+
+    let dados = crate::match_ok_return_err!(dados);
+
+    let query = monta_query!(
+        filtro_talhao,
+        filtro_data_plantio,
+        filtro_data_colheita,
+        filtro_peso_colhido
+    );
+    let total_registros = query.count().get_result::<i64>(conn);
+    let total_registros = crate::match_ok_return_err!(total_registros);
+
+    Ok(PaginateData {
+        dados,
+        total_registros,
+    })
 }

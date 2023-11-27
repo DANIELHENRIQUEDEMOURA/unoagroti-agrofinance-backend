@@ -15,6 +15,7 @@ pub struct DuplicataParcela {
     pub valor_desconto: bigdecimal::BigDecimal,
     pub valor_aberto: bigdecimal::BigDecimal,
     pub status: String,
+    pub data_ultimo_pagamento: Option<chrono::NaiveDate>,
     pub criado_as: chrono::NaiveDateTime,
 }
 
@@ -31,6 +32,7 @@ pub struct NovaDuplicataParcela {
     pub valor_desconto: bigdecimal::BigDecimal,
     pub valor_aberto: bigdecimal::BigDecimal,
     pub status: String,
+    pub data_ultimo_pagamento: Option<chrono::NaiveDate>,
 }
 
 #[derive(Debug, Clone, Queryable, Serialize, Deserialize)]

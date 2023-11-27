@@ -1,16 +1,16 @@
-use crate::models::{
+use crate::{models::{
     cliente_fornecedor::{ClienteFornecedor, ClienteFornecedorFE, NovoClienteFornecedor},
     pessoa::{NovaPessoa, Pessoa},
     pessoa_fisica::{NovaPessoaFisica, PessoaFisica},
     pessoa_juridica::{NovaPessoaJuridica, PessoaJuridica},
-};
+}, types::{AgroResult, AgroError}};
 use actix::{Handler, Message};
 use diesel::prelude::*;
 
 use super::db::DbActor;
 
 #[derive(Message)]
-#[rtype(result = "QueryResult<ClienteFornecedorFE>")]
+#[rtype(result = "AgroResult<ClienteFornecedorFE>")]
 pub struct Criar {
     pub nome: String,
     pub pessoa_fisica: Option<crate::api::cliente_fornecedor::SubInfoNovaPessoaFisica>,
@@ -30,7 +30,7 @@ pub struct Pegar {
 pub struct Listar {}
 
 impl Handler<Criar> for DbActor {
-    type Result = QueryResult<ClienteFornecedorFE>;
+    type Result = AgroResult<ClienteFornecedorFE>;
 
     fn handle(&mut self, info: Criar, _: &mut Self::Context) -> Self::Result {
         let mut conn = self.0.get().expect("Unable to get a connection");
@@ -56,7 +56,7 @@ impl Handler<Criar> for DbActor {
                                 )
                             );
 
-                            let pessoa = crate::match_ok_return_err!(
+                            let pessoa = crate::match_ok_return_agro_err!(
                                 crate::services::pessoa::pegar(&mut t, pessoa_fisica.pessoa_id)
                             );
 
@@ -72,7 +72,7 @@ impl Handler<Criar> for DbActor {
                         }
                         Err(_) => {
                             let pessoa =
-                                crate::match_ok_return_err!(crate::services::pessoa::criar(
+                                crate::match_ok_return_agro_err!(crate::services::pessoa::criar(
                                     &mut t,
                                     NovaPessoa {
                                         nome: info.nome.clone(),
@@ -105,7 +105,7 @@ impl Handler<Criar> for DbActor {
 
                             match pessoa_juridica {
                                 Ok(pessoa_juridica) => {
-                                    let pessoa_juridica = crate::match_ok_return_err!(
+                                    let pessoa_juridica = crate::match_ok_return_agro_err!(
                                         crate::services::pessoa_juridica::atualizar(
                                             &mut t,
                                             PessoaJuridica {
@@ -117,7 +117,7 @@ impl Handler<Criar> for DbActor {
                                         )
                                     );
 
-                                    let pessoa = crate::match_ok_return_err!(
+                                    let pessoa = crate::match_ok_return_agro_err!(
                                         crate::services::pessoa::pegar(&mut t, pessoa_juridica.pessoa_id)
                                     );
 
@@ -132,7 +132,7 @@ impl Handler<Criar> for DbActor {
                                     )
                                 }
                                 Err(_) => {
-                                    let pessoa = crate::match_ok_return_err!(
+                                    let pessoa = crate::match_ok_return_agro_err!(
                                         crate::services::pessoa::criar(
                                             &mut t,
                                             NovaPessoa {
@@ -142,7 +142,7 @@ impl Handler<Criar> for DbActor {
                                         )
                                     );
 
-                                    let _ = crate::match_ok_return_err!(
+                                    let _ = crate::match_ok_return_agro_err!(
                                         crate::services::pessoa_juridica::criar(
                                             &mut t,
                                             NovaPessoaJuridica {
@@ -157,14 +157,14 @@ impl Handler<Criar> for DbActor {
                                 }
                             }
                         }
-                        None => return Err(diesel::NotFound),
+                        None => return Err(AgroError::Diesel(diesel::NotFound)),
                     }
                 }
             };
-            let pessoa = crate::match_ok_return_err!(pessoa);
+            let pessoa = crate::match_ok_return_agro_err!(pessoa);
 
             let cf = crate::services::cliente_fornecedor::pegar_pela_pessoa_id(&mut t, pessoa.id);
-            let cf = crate::match_ok_return_err!(match cf {
+            let cf = crate::match_ok_return_agro_err!(match cf {
                 Ok(cf) => crate::services::cliente_fornecedor::atualizar(
                     &mut t,
                     ClienteFornecedor {

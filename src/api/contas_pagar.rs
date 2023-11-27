@@ -7,8 +7,12 @@ use crate::actors::AppState;
 use crate::actors::duplicata::CriarComNParcelas as DuplicataCriarComNParcelas;
 use crate::actors::duplicata::CriarComNParcelasEMovimentacaoEstoque as DuplicataCriarComNParcelasEMovimentacaoEstoque;
 
+use crate::actors::duplicata_parcela::Baixar as DuplicataParcelaBaixar;
 use crate::actors::duplicata_parcela::Listar as DuplicataParcelaListar;
 use crate::actors::duplicata_parcela::Pegar as DuplicataParcelaPegar;
+
+use crate::actors::duplicata_parcela_hist::Estornar as DuplicataParcelaHistEstornar;
+use crate::actors::duplicata_parcela_hist::Listar as DuplicataParcelaHistListar;
 
 #[derive(Deserialize)]
 struct InfoNovaNParcelas {
@@ -38,6 +42,24 @@ struct InfoNovaNParcelasMovimentacaoEstoque {
     data_lancamento: chrono::NaiveDate,
     data_vencimento_primeira_parcela: chrono::NaiveDate,
     produtos_comprados: Vec<SubInfoProdutoComprado>,
+}
+
+#[derive(Deserialize)]
+struct InfoBaixarParcela {
+    duplicata_parcela_id: i32,
+    valor_pago: bigdecimal::BigDecimal,
+    valor_multa: bigdecimal::BigDecimal,
+    valor_juros: bigdecimal::BigDecimal,
+    valor_desconto: bigdecimal::BigDecimal,
+    detalhes: Option<String>,
+    data_movimento: chrono::NaiveDate,
+}
+
+#[derive(Deserialize)]
+struct InfoEstornarHist {
+    duplicata_parcela_hist_id_estornar: i32,
+    detalhes: Option<String>,
+    data_movimento: chrono::NaiveDate,
 }
 
 // ResType: Duplicata
@@ -126,6 +148,76 @@ async fn criar_com_movimentacao_estoque(
         .await
     {
         Ok(Ok(duplicata)) => HttpResponse::Ok().json(duplicata),
+        err => HttpResponse::InternalServerError().json(format!("Something went wrong {:?}", err)),
+    }
+}
+
+// ResType: Vec<DuplicataParcelaHist>
+#[get("/contas-a-pagar/{duplicata_parcela_id}/hists")]
+async fn listar_hists(
+    duplicata_parcela_id: web::Path<i32>,
+    state: Data<AppState>,
+) -> impl Responder {
+    let db = state.as_ref().db.clone();
+
+    match db
+        .send(DuplicataParcelaHistListar {
+            duplicata_parcela_id: *duplicata_parcela_id,
+        })
+        .await
+    {
+        Ok(Ok(hists)) => HttpResponse::Ok().json(hists),
+        _ => HttpResponse::InternalServerError().json("Something went wrong"),
+    }
+}
+
+// ResType: Vec<DuplicataParcelaHist>
+#[post("/contas-a-pagar/baixar")]
+async fn baixar(
+    session: Session,
+    info: web::Json<InfoBaixarParcela>,
+    state: Data<AppState>,
+) -> impl Responder {
+    let db = state.as_ref().db.clone();
+
+    match db
+        .send(DuplicataParcelaBaixar {
+            duplicata_parcela_id: info.duplicata_parcela_id,
+            usuario_id: crate::api::pegar_usuario_id_sessao(&session),
+            valor: info.valor_pago.clone(),
+            valor_multa: info.valor_multa.clone(),
+            valor_juros: info.valor_juros.clone(),
+            valor_desconto: info.valor_desconto.clone(),
+            tipo_lancamento: "B".to_string(),
+            detalhes: info.detalhes.clone(),
+            data_movimento: info.data_movimento.clone(),
+        })
+        .await
+    {
+        Ok(Ok(hist)) => HttpResponse::Ok().json(hist),
+        err => HttpResponse::InternalServerError().json(format!("Something went wrong {:?}", err)),
+    }
+}
+
+// ResType: Vec<DuplicataParcelaHist>
+#[post("/contas-a-pagar/estornar")]
+async fn estornar(
+    session: Session,
+    info: web::Json<InfoEstornarHist>,
+    state: Data<AppState>,
+) -> impl Responder {
+    let db = state.as_ref().db.clone();
+
+    match db
+        .send(DuplicataParcelaHistEstornar {
+            duplicata_parcela_hist_id_estornar: info.duplicata_parcela_hist_id_estornar,
+            usuario_id: crate::api::pegar_usuario_id_sessao(&session),
+            detalhes: info.detalhes.clone(),
+            data_movimento: info.data_movimento,
+        })
+        .await
+    {
+        Ok(Ok(hist)) => HttpResponse::Ok().json(hist),
         err => HttpResponse::InternalServerError().json(format!("Something went wrong {:?}", err)),
     }
 }

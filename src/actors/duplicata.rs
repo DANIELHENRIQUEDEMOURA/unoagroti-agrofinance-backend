@@ -131,6 +131,7 @@ fn salvar_duplicata_e_parcelas(
                         quantidade: info_produto.quantidade,
                         data: info.data_lancamento,
                         // Contas a pagar (-1) o estoque aumenta (+1)
+                        // Contas a receber (+1) o estoque diminiu (-1)
                         sinal: info.sinal * -1,
                         lancamento_manual: false,
                     },
@@ -173,6 +174,7 @@ fn salvar_duplicata_e_parcelas(
                 valor_desconto: BigDecimal::zero(),
                 valor_aberto: valor_cobrado_por_parcela.clone(),
                 status: "A".to_string(),
+                data_ultimo_pagamento: None,
             },
         );
         let parcela = match parcela {
@@ -185,14 +187,11 @@ fn salvar_duplicata_e_parcelas(
             NovaDuplicataParcelaHist {
                 duplicata_parcela_id: parcela.id,
                 usuario_id: info.usuario_id,
-                valor_cobrado: valor_cobrado_por_parcela.clone(),
-                valor_pago: BigDecimal::zero(),
+                valor: valor_cobrado_por_parcela.clone(),
                 valor_multa: BigDecimal::zero(),
                 valor_juros: BigDecimal::zero(),
                 valor_desconto: BigDecimal::zero(),
-                status: "A".to_string(),
                 tipo_lancamento: "L".to_string(),
-                sinal: info.sinal,
                 detalhes: None,
                 data_movimento: info.data_lancamento,
             },
@@ -223,6 +222,7 @@ fn salvar_duplicata_e_parcelas(
             valor_desconto: BigDecimal::zero(),
             valor_aberto: valor_ultima_parcela.clone(),
             status: "A".to_string(),
+            data_ultimo_pagamento: None,
         },
     );
     let parcela = match parcela {
@@ -235,14 +235,11 @@ fn salvar_duplicata_e_parcelas(
         NovaDuplicataParcelaHist {
             duplicata_parcela_id: parcela.id,
             usuario_id: info.usuario_id,
-            valor_cobrado: valor_ultima_parcela,
-            valor_pago: BigDecimal::zero(),
+            valor: valor_ultima_parcela,
             valor_multa: BigDecimal::zero(),
             valor_juros: BigDecimal::zero(),
             valor_desconto: BigDecimal::zero(),
-            status: "A".to_string(),
             tipo_lancamento: "L".to_string(),
-            sinal: info.sinal,
             detalhes: None,
             data_movimento: info.data_lancamento,
         },

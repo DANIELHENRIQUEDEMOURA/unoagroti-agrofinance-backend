@@ -7,12 +7,14 @@ pub mod conta;
 pub mod db;
 pub mod duplicata;
 pub mod duplicata_parcela;
+pub mod duplicata_parcela_hist;
 pub mod estado;
 pub mod estoque;
 pub mod estoque_produto;
 pub mod fazenda;
 pub mod municipio;
 pub mod pessoa;
+pub mod pessoa_fisica;
 pub mod produto;
 pub mod produto_valor;
 pub mod safra;
@@ -37,3 +39,14 @@ macro_rules! match_ok_return_err {
     };
 }
 pub use match_ok_return_err;
+
+#[macro_export]
+macro_rules! match_ok_return_agro_err {
+    ($e:expr) => {
+        match $e {
+            Ok(e) => e,
+            Err(err) => return Err(AgroError::Diesel(err)),
+        }
+    };
+}
+pub use match_ok_return_agro_err;

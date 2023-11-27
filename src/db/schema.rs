@@ -76,16 +76,12 @@ diesel::table! {
         id -> Int4,
         duplicata_parcela_id -> Int4,
         usuario_id -> Int4,
-        valor_cobrado -> Numeric,
-        valor_pago -> Numeric,
+        valor -> Numeric,
         valor_multa -> Numeric,
         valor_juros -> Numeric,
         valor_desconto -> Numeric,
         #[max_length = 1]
-        status -> Bpchar,
-        #[max_length = 1]
         tipo_lancamento -> Bpchar,
-        sinal -> Int2,
         detalhes -> Nullable<Text>,
         data_movimento -> Date,
         criado_as -> Timestamp,
@@ -106,6 +102,7 @@ diesel::table! {
         valor_aberto -> Numeric,
         #[max_length = 1]
         status -> Bpchar,
+        data_ultimo_pagamento -> Nullable<Date>,
         criado_as -> Timestamp,
     }
 }
@@ -290,7 +287,7 @@ diesel::table! {
         produto_plantado_id -> Int4,
         #[max_length = 50]
         talhao -> Varchar,
-        area_ha -> Numeric,
+        area_he -> Numeric,
         data_plantio -> Nullable<Date>,
         data_colheita -> Nullable<Date>,
         peso_colhido -> Nullable<Numeric>,

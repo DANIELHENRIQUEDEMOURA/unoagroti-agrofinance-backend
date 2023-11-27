@@ -26,6 +26,12 @@ pub struct Atualizar {
 }
 
 #[derive(Message)]
+#[rtype(result = "QueryResult<Fazenda>")]
+pub struct Deletar {
+    pub id: i32,
+}
+
+#[derive(Message)]
 #[rtype(result = "QueryResult<Vec<Fazenda>>")]
 pub struct Listar {}
 
@@ -67,6 +73,15 @@ impl Handler<Atualizar> for DbActor {
                 nome: info.nome,
             },
         )
+    }
+}
+
+impl Handler<Deletar> for DbActor {
+    type Result = QueryResult<Fazenda>;
+
+    fn handle(&mut self, info: Deletar, _: &mut Self::Context) -> Self::Result {
+        let mut conn = self.0.get().expect("Unable to get a connection");
+        crate::services::fazenda::deletar(&mut conn, info.id)
     }
 }
 

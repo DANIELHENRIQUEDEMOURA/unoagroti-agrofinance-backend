@@ -9,6 +9,7 @@ use crate::{
     db::schema::estoques::dsl as dsl_estoques,
     db::schema::produtos::dsl as dsl_produtos,
     models::estoque_produto::{EstoqueProduto, EstoqueProdutoFE, NovoEstoqueProduto},
+    types::{PaginateData, PaginateResult},
 };
 
 pub fn criar(
@@ -82,10 +83,37 @@ pub fn deletar(
 pub fn listar_fe_no_estoque_id(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
     estoque_id: i32,
-) -> QueryResult<Vec<EstoqueProdutoFE>> {
-    dsl::estoque_produtos
-        .inner_join(dsl_estoques::estoques)
-        .inner_join(dsl_produtos::produtos)
+    pagination: actix_web_pagination::Pagination,
+    filtro_produto: Option<String>,
+    filtro_quantidade: Option<bigdecimal::BigDecimal>,
+    filtro_data: Option<chrono::NaiveDate>,
+) -> PaginateResult<Vec<EstoqueProdutoFE>> {
+    macro_rules! monta_query {
+        ($filtro_produto:expr, $filtro_quantidade:expr, $filtro_data:expr) => {{
+            let mut query = dsl::estoque_produtos
+                .inner_join(dsl_estoques::estoques)
+                .inner_join(dsl_produtos::produtos)
+                .filter(dsl::estoque_id.eq(estoque_id))
+                .into_boxed();
+
+            if let Some(ref filtro) = filtro_produto {
+                query = query.filter(dsl_produtos::nome.ilike(format!("%{}%", filtro)));
+            }
+
+            if let Some(ref filtro) = filtro_quantidade {
+                query = query.filter(dsl::quantidade.eq(filtro));
+            }
+
+            if let Some(ref filtro) = filtro_data {
+                query = query.filter(dsl::data.eq(filtro));
+            }
+
+            query
+        }};
+    }
+
+    let query = monta_query!(filtro_produto, filtro_quantidade, filtro_data);
+    let dados = query
         .select((
             dsl::id,
             dsl::estoque_id,
@@ -97,7 +125,28 @@ pub fn listar_fe_no_estoque_id(
             dsl::sinal,
             dsl::lancamento_manual,
         ))
-        .filter(dsl::estoque_id.eq(estoque_id))
-        .order(dsl::data.desc())
-        .get_results::<EstoqueProdutoFE>(conn)
+        .order((dsl::data.desc(), dsl::id.desc()))
+        .limit(pagination.per_page().into())
+        .offset((pagination.page() * pagination.per_page()).into())
+        .get_results::<EstoqueProdutoFE>(conn);
+
+    let dados = crate::match_ok_return_err!(dados);
+
+    let query = monta_query!(filtro_produto, filtro_quantidade, filtro_data);
+    let total_registros = query.count().get_result::<i64>(conn);
+    let total_registros = crate::match_ok_return_err!(total_registros);
+
+    Ok(PaginateData {
+        dados,
+        total_registros,
+    })
+}
+
+pub fn deletar_pelo_duplica_detalhe_ids(
+    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+    duplica_detalhe_ids: Vec<i32>,
+) -> QueryResult<EstoqueProduto> {
+    diesel::delete(dsl::estoque_produtos)
+        .filter(dsl::duplicata_detalhe_id.eq_any(duplica_detalhe_ids))
+        .get_result::<EstoqueProduto>(conn)
 }

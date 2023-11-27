@@ -3,7 +3,7 @@ use crate::{
         produto::{InfoProdutoMelhorEficienciaFE, NovoProduto, Produto},
         tipo::TipoFE,
     },
-    types::AgroResult,
+    types::{AgroResult, PaginateResult},
 };
 use actix::{Handler, Message};
 use diesel::prelude::*;
@@ -37,7 +37,26 @@ pub struct Atualizar {
 
 #[derive(Message)]
 #[rtype(result = "QueryResult<Vec<Produto>>")]
-pub struct Listar {}
+pub struct Listar {
+    pub filtros: ListarFiltros,
+}
+
+#[derive(Message)]
+#[rtype(result = "PaginateResult<Vec<Produto>>")]
+pub struct Paginacao {
+    pub filtros: PaginacaoFiltros,
+    pub pagination: actix_web_pagination::Pagination,
+}
+
+pub struct PaginacaoFiltros {
+    pub tipo_id: Option<i32>,
+    pub nome: Option<String>,
+}
+
+pub struct ListarFiltros {
+    pub id: Option<i32>,
+    pub nome: Option<String>,
+}
 
 #[derive(Message)]
 #[rtype(result = "QueryResult<Vec<Produto>>")]
@@ -111,12 +130,30 @@ impl Handler<Atualizar> for DbActor {
     }
 }
 
+impl Handler<Paginacao> for DbActor {
+    type Result = PaginateResult<Vec<Produto>>;
+
+    fn handle(&mut self, info: Paginacao, _: &mut Self::Context) -> Self::Result {
+        let mut conn = self.0.get().expect("Unable to get a connection");
+        crate::services::produto::paginate(
+            &mut conn,
+            info.pagination,
+            info.filtros.tipo_id,
+            info.filtros.nome,
+        )
+    }
+}
+
 impl Handler<Listar> for DbActor {
     type Result = QueryResult<Vec<Produto>>;
 
-    fn handle(&mut self, _: Listar, _: &mut Self::Context) -> Self::Result {
+    fn handle(&mut self, info: Listar, _: &mut Self::Context) -> Self::Result {
         let mut conn = self.0.get().expect("Unable to get a connection");
-        crate::services::produto::listar(&mut conn)
+        crate::services::produto::listar_com_filtros(
+            &mut conn,
+            info.filtros.id,
+            info.filtros.nome,
+        )
     }
 }
 

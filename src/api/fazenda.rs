@@ -1,13 +1,13 @@
-use actix_web::{get, post, put, web, web::Data, HttpResponse, Responder};
+use actix_web::{delete, get, post, put, web, web::Data, HttpResponse, Responder};
 use serde::Deserialize;
 
 use crate::actors::AppState;
 
 use crate::actors::fazenda::Atualizar as FazendaAtualizar;
 use crate::actors::fazenda::Criar as FazendaCriar;
+use crate::actors::fazenda::Deletar as FazendaDeletar;
 use crate::actors::fazenda::Listar as FazendasListar;
 use crate::actors::fazenda::Pegar as FazendaPegar;
-use crate::actors::pessoa::Listar as PessoasListar;
 
 #[derive(Deserialize)]
 struct InfoNova {
@@ -68,6 +68,17 @@ async fn pegar(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
     }
 }
 
+// ResType: Fazenda
+#[delete("/fazenda/{id}")]
+async fn deletar(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
+    let db = state.as_ref().db.clone();
+
+    match db.send(FazendaDeletar { id: *id }).await {
+        Ok(Ok(fazenda)) => HttpResponse::Ok().json(fazenda),
+        _ => HttpResponse::InternalServerError().json("Something went wrong"),
+    }
+}
+
 // ResType: Vec<Fazenda>
 #[get("/fazendas")]
 async fn listar(state: Data<AppState>) -> impl Responder {
@@ -75,17 +86,6 @@ async fn listar(state: Data<AppState>) -> impl Responder {
 
     match db.send(FazendasListar {}).await {
         Ok(Ok(fazendas)) => HttpResponse::Ok().json(fazendas),
-        _ => HttpResponse::InternalServerError().json("Something went wrong"),
-    }
-}
-
-// ResType: Vec<Pessoa>
-#[get("/fazenda/responsaveis")]
-async fn listar_responsaveis(state: Data<AppState>) -> impl Responder {
-    let db = state.as_ref().db.clone();
-
-    match db.send(PessoasListar {}).await {
-        Ok(Ok(pessoas)) => HttpResponse::Ok().json(pessoas),
         _ => HttpResponse::InternalServerError().json("Something went wrong"),
     }
 }

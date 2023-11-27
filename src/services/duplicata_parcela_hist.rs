@@ -36,14 +36,11 @@ pub fn atualizar(
         .set((
             dsl::duplicata_parcela_id.eq(duplicata_parcela_hist.duplicata_parcela_id),
             dsl::usuario_id.eq(duplicata_parcela_hist.usuario_id),
-            dsl::valor_cobrado.eq(duplicata_parcela_hist.valor_cobrado),
-            dsl::valor_pago.eq(duplicata_parcela_hist.valor_pago),
+            dsl::valor.eq(duplicata_parcela_hist.valor),
             dsl::valor_multa.eq(duplicata_parcela_hist.valor_multa),
             dsl::valor_juros.eq(duplicata_parcela_hist.valor_juros),
             dsl::valor_desconto.eq(duplicata_parcela_hist.valor_desconto),
-            dsl::status.eq(duplicata_parcela_hist.status),
             dsl::tipo_lancamento.eq(duplicata_parcela_hist.tipo_lancamento),
-            dsl::sinal.eq(duplicata_parcela_hist.sinal),
             dsl::detalhes.eq(duplicata_parcela_hist.detalhes),
             dsl::data_movimento.eq(duplicata_parcela_hist.data_movimento),
         ))
@@ -59,8 +56,11 @@ pub fn deletar(
         .get_result::<DuplicataParcelaHist>(conn)
 }
 
-pub fn listar(
+pub fn listar_da_parcela(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+    duplicata_parcela_id: i32,
 ) -> QueryResult<Vec<DuplicataParcelaHist>> {
-    dsl::duplicata_parcela_hists.get_results::<DuplicataParcelaHist>(conn)
+    dsl::duplicata_parcela_hists
+        .filter(dsl::duplicata_parcela_id.eq(duplicata_parcela_id))
+        .get_results::<DuplicataParcelaHist>(conn)
 }

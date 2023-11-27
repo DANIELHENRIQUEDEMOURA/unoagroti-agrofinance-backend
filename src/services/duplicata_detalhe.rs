@@ -49,8 +49,11 @@ pub fn deletar(
         .get_result::<DuplicataDetalhe>(conn)
 }
 
-pub fn listar(
+pub fn listar_da_duplicata(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+    duplicata_id: i32,
 ) -> QueryResult<Vec<DuplicataDetalhe>> {
-    dsl::duplicata_detalhes.get_results::<DuplicataDetalhe>(conn)
+    dsl::duplicata_detalhes
+        .filter(dsl::duplicata_id.eq(duplicata_id))
+        .get_results::<DuplicataDetalhe>(conn)
 }

@@ -1,4 +1,4 @@
-use crate::models::municipio::{Municipio, MunicipioFE, NovoMunicipio};
+use crate::{models::municipio::{Municipio, MunicipioFE, NovoMunicipio}, types::PaginateResult};
 use actix::{Handler, Message};
 use diesel::prelude::*;
 
@@ -26,12 +26,13 @@ pub struct Atualizar {
 }
 
 #[derive(Message)]
-#[rtype(result = "QueryResult<Vec<MunicipioFE>>")]
-pub struct Listar {
-    pub filtros: ListarFiltros,
+#[rtype(result = "PaginateResult<Vec<MunicipioFE>>")]
+pub struct Paginacao {
+    pub filtros: PaginacaoFiltros,
+    pub pagination: actix_web_pagination::Pagination,
 }
 
-pub struct ListarFiltros {
+pub struct PaginacaoFiltros {
     pub estado_sigla: Option<String>,
     pub nome: Option<String>,
 }
@@ -76,14 +77,15 @@ impl Handler<Atualizar> for DbActor {
     }
 }
 
-impl Handler<Listar> for DbActor {
-    type Result = QueryResult<Vec<MunicipioFE>>;
+impl Handler<Paginacao> for DbActor {
+    type Result = PaginateResult<Vec<MunicipioFE>>;
 
-    fn handle(&mut self, info: Listar, _: &mut Self::Context) -> Self::Result {
+    fn handle(&mut self, info: Paginacao, _: &mut Self::Context) -> Self::Result {
         let mut conn = self.0.get().expect("Unable to get a connection");
 
         crate::services::municipio::listar_fe(
             &mut conn,
+            info.pagination,
             info.filtros.estado_sigla,
             info.filtros.nome,
         )

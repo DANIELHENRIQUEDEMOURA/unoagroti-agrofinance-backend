@@ -1,5 +1,5 @@
 use crate::db::schema::produtos;
-use diesel::{Insertable, Queryable, QueryableByName, sql_types::Numeric};
+use diesel::{sql_types::Numeric, Insertable, Queryable, QueryableByName};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Queryable, Serialize, Deserialize)]
@@ -25,7 +25,7 @@ pub struct InfoProdutoMelhorEficienciaTecnicaFinanceiraFE {
     #[diesel(sql_type = Numeric)]
     pub peso_colhido: bigdecimal::BigDecimal,
     #[diesel(sql_type = Numeric)]
-    pub quantidade_por_ha: bigdecimal::BigDecimal,
+    pub quantidade_por_he: bigdecimal::BigDecimal,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -33,6 +33,10 @@ pub struct InfoProdutoMelhorEficienciaFE {
     pub pratica_agricola_id: i32,
     pub produto_plantado_id: i32,
     pub produto_usar_id: i32,
-    pub tecnica: Vec<InfoProdutoMelhorEficienciaTecnicaFinanceiraFE>,
-    pub financeira: Vec<InfoProdutoMelhorEficienciaTecnicaFinanceiraFE>,
+    pub info_eficiencia: Vec<InfoProdutoMelhorEficienciaTecnicaFinanceiraFE>,
+    pub quantidade_rec_financeira: bigdecimal::BigDecimal,
+    pub quantidade_rec_tecnica: bigdecimal::BigDecimal,
+    pub custo_rec_financeira: bigdecimal::BigDecimal,
+    pub custo_rec_tecnica: bigdecimal::BigDecimal,
+    pub custo_defasadao: bool,
 }

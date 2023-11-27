@@ -10,8 +10,6 @@ path = "src/main.rs"
 [dependencies]
 actix = "0.13.0"  # Server
 actix-web = "4.3.1"  # Web Server
-actix-web-pagination = { path = "./libs/actix-web-pagination" }
-actix-web-filter = { path = "./libs/actix-web-filter" }
 actix-cors = "0.6.4"  # Web Server CORS
 actix-session = { version = "0.7.2", features = ["redis-rs-session"] }  # Session to actix web
 actix-files = "0.6.2"  # Serve static files with actix web
@@ -22,4 +20,6 @@ dotenv = "0.15.0"  # Work with env vars
 bcrypt = "0.14.0"  # Save passwords
 futures = "0.3.28"  # Middleware do actix
 bigdecimal = { version = "0.4.1", features = ["serde"] }  # Numeric do postgres
-cpf_cnpj = "0.2.1"
+actix-web-pagination = { path = "./libs/actix-web-pagination" }
+actix-web-filter = { path = "./libs/actix-web-filter" }
+cpf_cnpj = { path = "./libs/cpf_cnpj" }

@@ -9,7 +9,7 @@ pub struct PaginationConfig {
 }
 
 impl PaginationConfig {
-    pub(crate) const DEFAULT_PER_PAGE: u32 = 20;
+    pub(crate) const DEFAULT_PER_PAGE: u32 = 10;
     pub(crate) const DEFAULT: Self = PaginationConfig {
         page_name: "page",
         per_page_name: "per_page",

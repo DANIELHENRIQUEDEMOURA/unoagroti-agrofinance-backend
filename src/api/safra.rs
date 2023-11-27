@@ -7,7 +7,8 @@ use crate::actors::AppState;
 use crate::actors::safra::Atualizar as SafraAtualizar;
 use crate::actors::safra::AtualizarPesoColhido as SafraAtualizarPesoColhido;
 use crate::actors::safra::Criar as SafraCriar;
-use crate::actors::safra::Listar as SafrasListar;
+use crate::actors::safra::Paginacao as SafrasPaginacao;
+use crate::actors::safra::PaginacaoFiltros as SafrasPaginacaoFiltros;
 use crate::actors::safra::Pegar as SafraPegar;
 use crate::actors::safra_uso_produto::Atualizar as SafraUsoProdutoAtualizar;
 use crate::actors::safra_uso_produto::ContagemPorPeriodoAgricola as SafraUsoProdutoContagemPorPeriodoAgricola;
@@ -24,7 +25,7 @@ struct InfoNova {
     produto_plantado_id: i32,
     sistema_manejo_id: i32,
     talhao: String,
-    area_ha: bigdecimal::BigDecimal,
+    area_he: bigdecimal::BigDecimal,
     data_plantio: Option<chrono::NaiveDate>,
     data_colheita: Option<chrono::NaiveDate>,
 }
@@ -37,9 +38,17 @@ struct InfoAtualizar {
     produto_plantado_id: i32,
     sistema_manejo_id: i32,
     talhao: String,
-    area_ha: bigdecimal::BigDecimal,
+    area_he: bigdecimal::BigDecimal,
     data_plantio: Option<chrono::NaiveDate>,
     data_colheita: Option<chrono::NaiveDate>,
+}
+
+#[derive(Deserialize)]
+struct FiltroPaginacao {
+    talhao: Option<String>,
+    data_plantio: Option<chrono::NaiveDate>,
+    data_colheita: Option<chrono::NaiveDate>,
+    peso_colhido: Option<bigdecimal::BigDecimal>,
 }
 
 #[derive(Deserialize)]
@@ -95,7 +104,7 @@ async fn criar(
             produto_plantado_id: info.produto_plantado_id,
             sistema_manejo_id: info.sistema_manejo_id,
             talhao: info.talhao.clone(),
-            area_ha: info.area_ha.clone(),
+            area_he: info.area_he.clone(),
             data_plantio: info.data_plantio,
             data_colheita: info.data_colheita,
         })
@@ -125,7 +134,7 @@ async fn atualizar(
             produto_plantado_id: info.produto_plantado_id,
             sistema_manejo_id: info.sistema_manejo_id,
             talhao: info.talhao.clone(),
-            area_ha: info.area_ha.clone(),
+            area_he: info.area_he.clone(),
             data_plantio: info.data_plantio,
             data_colheita: info.data_colheita,
         })
@@ -147,14 +156,26 @@ async fn pegar(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
     }
 }
 
-// ResType: Vec<Safra>
+// ResType: PaginateData<Vec<Safra>>
 #[get("/safras")]
-async fn listar(session: Session, state: Data<AppState>) -> impl Responder {
+async fn paginate(
+    pagination: actix_web_pagination::Pagination,
+    filtros: web::Query<FiltroPaginacao>,
+    session: Session,
+    state: Data<AppState>,
+) -> impl Responder {
     let db = state.as_ref().db.clone();
 
     match db
-        .send(SafrasListar {
+        .send(SafrasPaginacao {
             entidade_id: session.get::<i32>("entidade_id").unwrap().unwrap(),
+            filtros: SafrasPaginacaoFiltros {
+                talhao: filtros.talhao.clone(),
+                data_plantio: filtros.data_plantio,
+                data_colheita: filtros.data_colheita,
+                peso_colhido: filtros.peso_colhido.clone(),
+            },
+            pagination,
         })
         .await
     {

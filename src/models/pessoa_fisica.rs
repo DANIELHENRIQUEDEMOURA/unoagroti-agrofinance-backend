@@ -17,3 +17,13 @@ pub struct NovaPessoaFisica {
     pub sobrenome: String,
     pub cpf: String,
 }
+
+#[derive(Debug, Clone, Queryable, Serialize, Deserialize)]
+pub struct PessoaFisicaFE {
+    pub id: i32,
+    pub pessoa_id: i32,
+    pub nome: String,
+    pub sobrenome: String,
+    #[diesel(deserialize_as = crate::db::mascara_cpf::MascaraCpf)]
+    pub cpf: String,
+}

@@ -19,4 +19,18 @@ pub enum AgroError {
     Custom(&'static str),
 }
 
+impl From<diesel::result::Error> for AgroError {
+    fn from(error: diesel::result::Error) -> Self {
+        AgroError::Diesel(error)
+    }
+}
+
 pub type AgroResult<T> = Result<T, AgroError>;
+
+#[derive(Debug, Serialize)]
+pub struct PaginateData<T> {
+    pub dados: T,
+    pub total_registros: i64,
+}
+
+pub type PaginateResult<T> = Result<PaginateData<T>, diesel::result::Error>;

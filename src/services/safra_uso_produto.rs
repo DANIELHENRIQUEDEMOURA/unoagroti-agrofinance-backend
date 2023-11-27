@@ -109,7 +109,7 @@ pub fn listar_fe(
             dsl_estoque_produtos::quantidade, // quantidade
             dsl_estoque_produtos::data,       // data
         ))
-        .order(dsl_estoque_produtos::data.desc())
+        .order((dsl_estoque_produtos::data.desc(), dsl_estoque_produtos::id.desc()))
         .get_results::<SafraUsoProdutoFE>(conn)
 }
 

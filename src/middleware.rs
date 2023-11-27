@@ -47,6 +47,9 @@ where
         const PUBLIC_URLS: [&str; 2] = ["/entrar", "/estou_logado"];
         let session = req.get_session();
 
+        // let millis = std::time::Duration::from_millis(500);
+        // std::thread::sleep(millis);
+
         if let Ok(Some(_usuario_id)) = session.get::<i32>("usuario_id") {
             // TODO: Válidar que o usuário tem permissão
 

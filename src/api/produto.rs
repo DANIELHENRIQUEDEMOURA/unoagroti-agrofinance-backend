@@ -8,8 +8,11 @@ use crate::actors::produto::Criar as ProdutoCriar;
 use crate::actors::produto::Listar as ProdutosListar;
 use crate::actors::produto::ListarDoTipo as ProdutoListarDoTipo;
 use crate::actors::produto::ListarExcetoDoTipo as ProdutoListarExcetoDoTipo;
+use crate::actors::produto::ListarFiltros;
 use crate::actors::produto::ListarTipos as ProdutosListarTipos;
 use crate::actors::produto::MelhorEficiencia as ProdutosMelhorEficiencia;
+use crate::actors::produto::Paginacao as ProdutosPaginacao;
+use crate::actors::produto::PaginacaoFiltros as ProdutosPaginacaoFiltros;
 use crate::actors::produto::Pegar as ProdutoPegar;
 
 #[derive(Deserialize)]
@@ -34,6 +37,18 @@ struct InfoMelhorEficiencia {
     pratica_agricola_id: i32,
     produto_plantado_id: i32,
     produto_usar_id: i32,
+}
+
+#[derive(Deserialize)]
+struct FiltroPaginacao {
+    tipo_id: Option<i32>,
+    nome: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct FiltroListar {
+    id: Option<i32>,
+    nome: Option<String>,
 }
 
 // ResType: Produto
@@ -88,10 +103,42 @@ async fn atualizar(info: web::Json<InfoAtualizar>, state: Data<AppState>) -> imp
 
 // ResType: Vec<Produto>
 #[get("/produtos")]
-async fn listar(state: Data<AppState>) -> impl Responder {
+async fn listar(filtros: web::Query<FiltroListar>, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
 
-    match db.send(ProdutosListar {}).await {
+    match db
+        .send(ProdutosListar {
+            filtros: ListarFiltros {
+                id: filtros.id,
+                nome: filtros.nome.clone(),
+            },
+        })
+        .await
+    {
+        Ok(Ok(produtos)) => HttpResponse::Ok().json(produtos),
+        _ => HttpResponse::InternalServerError().json("Something went wrong"),
+    }
+}
+
+// ResType: PaginateData<Vec<Produto>>
+#[get("/produtos/paginate")]
+async fn paginate(
+    pagination: actix_web_pagination::Pagination,
+    filtros: web::Query<FiltroPaginacao>,
+    state: Data<AppState>,
+) -> impl Responder {
+    let db = state.as_ref().db.clone();
+
+    match db
+        .send(ProdutosPaginacao {
+            filtros: ProdutosPaginacaoFiltros {
+                tipo_id: filtros.tipo_id,
+                nome: filtros.nome.clone(),
+            },
+            pagination,
+        })
+        .await
+    {
         Ok(Ok(produtos)) => HttpResponse::Ok().json(produtos),
         _ => HttpResponse::InternalServerError().json("Something went wrong"),
     }
