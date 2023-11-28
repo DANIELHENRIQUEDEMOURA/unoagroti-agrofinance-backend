@@ -7,6 +7,7 @@ use diesel::{
 
 use crate::{
     db::schema::produtos::dsl,
+    db::schema::produto_valores::dsl as dsl_produto_valores,
     models::produto::{
         InfoProdutoMelhorEficienciaFE, InfoProdutoMelhorEficienciaTecnicaFinanceiraFE, NovoProduto,
         Produto,
@@ -45,6 +46,36 @@ pub fn atualizar(
             dsl::descricao.eq(produto.descricao),
         ))
         .get_result::<Produto>(conn)
+}
+
+pub fn deletar(
+    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+    id: i32,
+) -> AgroResult<Produto> {
+    let tem_valor = super::produto_valor::tem_valor_lancado_para_produto(conn, id);
+    if tem_valor {
+        return Err(AgroError::Custom("Não será possível remover o produto porque existem valores atrelados a ele"));
+    }
+
+    let tem_duplicata_detalhes = super::duplicata_detalhe::tem_lancado_envolvendo_produto(conn, id);
+    if tem_duplicata_detalhes {
+        return Err(AgroError::Custom("Não será possível remover o produto porque existem lançamentos financeiros atrelados a ele"));
+    }
+
+    let tem_estoque_produtos = super::estoque_produto::tem_lancado_envolvendo_produto(conn, id);
+    if tem_estoque_produtos {
+        return Err(AgroError::Custom("Não será possível remover o produto porque existem lançamentos no estoque atrelados a ele"));
+    }
+
+    let tem_safras = super::safra::tem_safra_plantando_produto(conn, id);
+    if tem_safras {
+        return Err(AgroError::Custom("Não será possível remover o produto porque existem safras que estão plantando ele"));
+    }
+
+    diesel::delete(dsl::produtos)
+        .filter(dsl::id.eq(id))
+        .get_result::<Produto>(conn)
+        .map_err(|err| AgroError::Diesel(err))
 }
 
 pub fn listar(

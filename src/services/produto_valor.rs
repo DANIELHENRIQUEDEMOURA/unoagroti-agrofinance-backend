@@ -63,6 +63,17 @@ pub fn listar(
         .get_results::<ProdutoValor>(conn)
 }
 
+pub fn tem_valor_lancado_para_produto(
+    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+    produto_id: i32,
+) -> bool {
+    diesel::dsl::select(diesel::dsl::exists(
+        dsl::produto_valores.filter(dsl::produto_id.eq(produto_id)),
+    ))
+    .get_result::<bool>(conn)
+    .unwrap_or(false)
+}
+
 pub fn valor_mais_recente_para_produto(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
     produto_id: i32,

@@ -68,7 +68,7 @@ pub fn deletar(
 
     if tem_vinculo_safra {
         return Err(AgroError::Custom(
-            "Não será possível remover o centro de custo pois a mesmo está atrelado a uma safra",
+            "Não será possível remover o centro de custo pois o mesmo está atrelado a uma safra",
         ));
     }
 

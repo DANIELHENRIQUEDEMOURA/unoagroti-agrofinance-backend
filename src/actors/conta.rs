@@ -1,4 +1,7 @@
-use crate::models::conta::{Conta, NovaConta};
+use crate::{
+    models::conta::{Conta, NovaConta},
+    types::AgroResult,
+};
 use actix::{Handler, Message};
 use diesel::prelude::*;
 
@@ -23,6 +26,12 @@ pub struct Atualizar {
     pub id: i32,
     pub entidade_id: i32,
     pub nome: String,
+}
+
+#[derive(Message)]
+#[rtype(result = "AgroResult<Conta>")]
+pub struct Deletar {
+    pub id: i32,
 }
 
 #[derive(Message)]
@@ -70,6 +79,15 @@ impl Handler<Atualizar> for DbActor {
                 deletado_as: None,
             },
         )
+    }
+}
+
+impl Handler<Deletar> for DbActor {
+    type Result = AgroResult<Conta>;
+
+    fn handle(&mut self, info: Deletar, _: &mut Self::Context) -> Self::Result {
+        let mut conn = self.0.get().expect("Unable to get a connection");
+        crate::services::conta::deletar(&mut conn, info.id)
     }
 }
 

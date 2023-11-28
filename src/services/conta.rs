@@ -7,6 +7,7 @@ use diesel::{
 use crate::{
     db::schema::contas::dsl,
     models::conta::{Conta, NovaConta},
+    types::{AgroError, AgroResult},
 };
 
 pub fn criar(
@@ -42,10 +43,23 @@ pub fn atualizar(
 pub fn deletar(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
     id: i32,
-) -> QueryResult<Conta> {
+) -> AgroResult<Conta> {
+    let tem_conta_bancarias = super::conta_bancaria::tem_lancamento_envolvenco_conta(conn, id);
+    if tem_conta_bancarias {
+        return Err(AgroError::Custom(
+            "Não será possível remover a conta porque existe uma conta bancaria atrelada a ela",
+        ));
+    }
+
+    let tem_duplicatas = super::duplicata::tem_lancamento_envolvenco_conta(conn, id);
+    if tem_duplicatas {
+        return Err(AgroError::Custom("Não será possível remover a conta porque existem movimentações financeiras atreladas a ela"));
+    }
+
     diesel::delete(dsl::contas)
         .filter(dsl::id.eq(id))
         .get_result::<Conta>(conn)
+        .map_err(|err| AgroError::Diesel(err))
 }
 
 pub fn listar_da_entidade(

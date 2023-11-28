@@ -122,6 +122,17 @@ pub fn deletar(
         .get_result::<Safra>(conn)
 }
 
+pub fn tem_safra_plantando_produto(
+    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+    produto_id: i32,
+) -> bool {
+    diesel::dsl::select(diesel::dsl::exists(
+        dsl::safras.filter(dsl::produto_plantado_id.eq(produto_id)),
+    ))
+    .get_result::<bool>(conn)
+    .unwrap_or(false)
+}
+
 pub fn listar_da_entidade(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
     entidade_id: i32,

@@ -72,6 +72,17 @@ pub fn deletar(
         .get_result::<Duplicata>(conn)
 }
 
+pub fn tem_lancamento_envolvenco_conta(
+    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+    conta_id: i32,
+) -> bool {
+    diesel::dsl::select(diesel::dsl::exists(
+        dsl::duplicatas.filter(dsl::conta_id.eq(conta_id)),
+    ))
+    .get_result::<bool>(conn)
+    .unwrap_or(false)
+}
+
 pub fn listar(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
 ) -> QueryResult<Vec<Duplicata>> {

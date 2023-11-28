@@ -1,10 +1,11 @@
-use actix_web::{get, post, put, web, web::Data, HttpResponse, Responder};
+use actix_web::{delete, get, post, put, web, web::Data, HttpResponse, Responder};
 use serde::Deserialize;
 
 use crate::actors::AppState;
 
 use crate::actors::produto::Atualizar as ProdutoAtualizar;
 use crate::actors::produto::Criar as ProdutoCriar;
+use crate::actors::produto::Deletar as ProdutoDeletar;
 use crate::actors::produto::Listar as ProdutosListar;
 use crate::actors::produto::ListarDoTipo as ProdutoListarDoTipo;
 use crate::actors::produto::ListarExcetoDoTipo as ProdutoListarExcetoDoTipo;
@@ -99,6 +100,14 @@ async fn atualizar(info: web::Json<InfoAtualizar>, state: Data<AppState>) -> imp
         Ok(Ok(produto)) => HttpResponse::Ok().json(produto),
         _ => HttpResponse::InternalServerError().json("Something went wrong"),
     }
+}
+
+// ResType: Produto
+#[delete("/produto/{id}")]
+async fn deletar(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
+    let db = state.as_ref().db.clone();
+
+    crate::api_match_action_default!(db.send(ProdutoDeletar { id: *id }).await)
 }
 
 // ResType: Vec<Produto>

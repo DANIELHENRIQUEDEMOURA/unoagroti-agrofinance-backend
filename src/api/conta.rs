@@ -1,11 +1,12 @@
 use actix_session::Session;
-use actix_web::{get, post, put, web, web::Data, HttpResponse, Responder};
+use actix_web::{delete, get, post, put, web, web::Data, HttpResponse, Responder};
 use serde::Deserialize;
 
 use crate::actors::AppState;
 
 use crate::actors::conta::Atualizar as ContaAtualizar;
 use crate::actors::conta::Criar as ContaCriar;
+use crate::actors::conta::Deletar as ContaDeletar;
 use crate::actors::conta::Listar as ContaListar;
 use crate::actors::conta::Pegar as ContaPegar;
 
@@ -72,6 +73,14 @@ async fn atualizar(
         Ok(Ok(conta)) => HttpResponse::Ok().json(conta),
         _ => HttpResponse::InternalServerError().json("Something went wrong"),
     }
+}
+
+// ResType: Conta
+#[delete("/conta/{id}")]
+async fn deletar(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
+    let db = state.as_ref().db.clone();
+
+    crate::api_match_action_default!(db.send(ContaDeletar { id: *id }).await)
 }
 
 // ResType: Vec<Conta>

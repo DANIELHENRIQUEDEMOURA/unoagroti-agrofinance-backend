@@ -91,12 +91,14 @@ impl Handler<Estornar> for DbActor {
                     detalhe_ids.push(detalhe.id)
                 }
 
-                let _ = crate::match_ok_return_err!(
-                    crate::services::estoque_produto::deletar_pelo_duplica_detalhe_ids(
-                        &mut t,
-                        detalhe_ids
-                    )
-                );
+                if !detalhe_ids.is_empty() {
+                    let _ = crate::match_ok_return_err!(
+                        crate::services::estoque_produto::deletar_pelo_duplica_detalhe_ids(
+                            &mut t,
+                            detalhe_ids
+                        )
+                    );
+                }
             }
 
             Ok(hist)

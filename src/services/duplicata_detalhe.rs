@@ -49,6 +49,17 @@ pub fn deletar(
         .get_result::<DuplicataDetalhe>(conn)
 }
 
+pub fn tem_lancado_envolvendo_produto(
+    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+    produto_id: i32,
+) -> bool {
+    diesel::dsl::select(diesel::dsl::exists(
+        dsl::duplicata_detalhes.filter(dsl::produto_id.eq(produto_id)),
+    ))
+    .get_result::<bool>(conn)
+    .unwrap_or(false)
+}
+
 pub fn listar_da_duplicata(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
     duplicata_id: i32,

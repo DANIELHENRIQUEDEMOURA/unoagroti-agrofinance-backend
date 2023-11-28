@@ -36,6 +36,12 @@ pub struct Atualizar {
 }
 
 #[derive(Message)]
+#[rtype(result = "AgroResult<Produto>")]
+pub struct Deletar {
+    pub id: i32,
+}
+
+#[derive(Message)]
 #[rtype(result = "QueryResult<Vec<Produto>>")]
 pub struct Listar {
     pub filtros: ListarFiltros,
@@ -130,6 +136,15 @@ impl Handler<Atualizar> for DbActor {
     }
 }
 
+impl Handler<Deletar> for DbActor {
+    type Result = AgroResult<Produto>;
+
+    fn handle(&mut self, info: Deletar, _: &mut Self::Context) -> Self::Result {
+        let mut conn = self.0.get().expect("Unable to get a connection");
+        crate::services::produto::deletar(&mut conn, info.id)
+    }
+}
+
 impl Handler<Paginacao> for DbActor {
     type Result = PaginateResult<Vec<Produto>>;
 
@@ -149,11 +164,7 @@ impl Handler<Listar> for DbActor {
 
     fn handle(&mut self, info: Listar, _: &mut Self::Context) -> Self::Result {
         let mut conn = self.0.get().expect("Unable to get a connection");
-        crate::services::produto::listar_com_filtros(
-            &mut conn,
-            info.filtros.id,
-            info.filtros.nome,
-        )
+        crate::services::produto::listar_com_filtros(&mut conn, info.filtros.id, info.filtros.nome)
     }
 }
 

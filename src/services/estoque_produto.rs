@@ -80,6 +80,17 @@ pub fn deletar(
         .get_result::<EstoqueProduto>(conn)
 }
 
+pub fn tem_lancado_envolvendo_produto(
+    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+    produto_id: i32,
+) -> bool {
+    diesel::dsl::select(diesel::dsl::exists(
+        dsl::estoque_produtos.filter(dsl::produto_id.eq(produto_id)),
+    ))
+    .get_result::<bool>(conn)
+    .unwrap_or(false)
+}
+
 pub fn listar_fe_no_estoque_id(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
     estoque_id: i32,
