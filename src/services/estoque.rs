@@ -7,6 +7,7 @@ use diesel::{
 use crate::{
     db::schema::estoques::dsl,
     models::estoque::{Estoque, NovoEstoque},
+    types::{AgroError, AgroResult},
 };
 
 pub fn criar(
@@ -43,10 +44,18 @@ pub fn atualizar(
 pub fn deletar(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
     id: i32,
-) -> QueryResult<Estoque> {
+) -> AgroResult<Estoque> {
+    let tem_estoque_produto = super::estoque_produto::tem_registro_no_estoque(conn, id);
+    if tem_estoque_produto {
+        return Err(AgroError::Custom(
+            "Não será possível remover pois o mesmo tem movimentações",
+        ));
+    }
+
     diesel::delete(dsl::estoques)
         .filter(dsl::id.eq(id))
         .get_result::<Estoque>(conn)
+        .map_err(|err| AgroError::Diesel(err))
 }
 
 pub fn listar_da_entidade(

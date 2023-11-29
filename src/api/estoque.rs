@@ -1,11 +1,12 @@
 use actix_session::Session;
-use actix_web::{get, post, put, web, web::Data, HttpResponse, Responder};
+use actix_web::{delete, get, post, put, web, web::Data, HttpResponse, Responder};
 use serde::Deserialize;
 
 use crate::actors::AppState;
 
 use crate::actors::estoque::Atualizar as EstoqueAtualizar;
 use crate::actors::estoque::Criar as EstoqueCriar;
+use crate::actors::estoque::Deletar as EstoqueDeletar;
 use crate::actors::estoque::Listar as EstoqueListar;
 use crate::actors::estoque::Pegar as EstoquePegar;
 
@@ -69,6 +70,14 @@ async fn atualizar(info: web::Json<InfoAtualizar>, state: Data<AppState>) -> imp
         Ok(Ok(estoque)) => HttpResponse::Ok().json(estoque),
         _ => HttpResponse::InternalServerError().json("Something went wrong"),
     }
+}
+
+// ResType: Estoque
+#[delete("/estoque/{id}")]
+async fn deletar(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
+    let db = state.as_ref().db.clone();
+
+    crate::api_match_action_default!(db.send(EstoqueDeletar { id: *id }).await)
 }
 
 // ResType: Vec<Estoque>

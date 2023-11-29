@@ -12,6 +12,7 @@ pub mod estoque_movimentacao;
 pub mod fazenda;
 pub mod fazenda_responsavel;
 pub mod municipio;
+pub mod pessoa;
 pub mod pratica_agricola;
 pub mod produto;
 pub mod produto_valor;

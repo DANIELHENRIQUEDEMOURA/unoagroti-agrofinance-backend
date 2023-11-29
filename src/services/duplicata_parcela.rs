@@ -87,6 +87,10 @@ pub fn listar_fe_da_entidade(
             dsl::status,                     // status
         ))
         .filter(dsl_duplicatas::entidade_id.eq(entidade_id))
+        .order_by((
+            dsl::data_vencimento.desc(),
+            dsl_duplicatas::data_lancamento.desc(),
+        ))
         .get_results::<DuplicataParcelaFE>(conn)
 }
 

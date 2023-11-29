@@ -7,6 +7,7 @@ use diesel::{
 use crate::{
     db::schema::fazendas::dsl,
     models::fazenda::{Fazenda, NovaFazenda},
+    types::{AgroError, AgroResult},
 };
 
 pub fn criar(
@@ -43,10 +44,18 @@ pub fn atualizar(
 pub fn deletar(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
     id: i32,
-) -> QueryResult<Fazenda> {
+) -> AgroResult<Fazenda> {
+    let tem_safra = super::safra::tem_registro_para_fazenda(conn, id);
+    if tem_safra {
+        return Err(AgroError::Custom(
+            "Não será possível remover a fazenda porque existem safras atreladas a ela",
+        ));
+    }
+
     diesel::delete(dsl::fazendas)
         .filter(dsl::id.eq(id))
         .get_result::<Fazenda>(conn)
+        .map_err(|err| AgroError::Diesel(err))
 }
 
 pub fn listar(

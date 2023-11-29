@@ -1,10 +1,13 @@
-use crate::models::{
-    duplicata::{Duplicata, NovaDuplicata},
-    duplicata_detalhe::NovoDuplicataDetalhe,
-    duplicata_parcela::NovaDuplicataParcela,
-    duplicata_parcela_hist::NovaDuplicataParcelaHist,
-    estoque_produto::NovoEstoqueProduto,
-    produto_valor::NovoProdutoValor,
+use crate::{
+    match_ok_return_err,
+    models::{
+        duplicata::{Duplicata, NovaDuplicata},
+        duplicata_detalhe::NovoDuplicataDetalhe,
+        duplicata_parcela::NovaDuplicataParcela,
+        duplicata_parcela_hist::NovaDuplicataParcelaHist,
+        estoque_produto::NovoEstoqueProduto,
+        produto_valor::NovoProdutoValor,
+    },
 };
 use actix::{Handler, Message};
 use bigdecimal::{BigDecimal, Zero};
@@ -33,7 +36,7 @@ pub struct CriarComNParcelasEMovimentacaoEstoque {
     pub centro_custo_id: i32,
     pub entidade_id: i32,
     pub conta_id: i32,
-    pub pessoa_id: i32,
+    pub cliente_fornecedor_id: i32,
     pub usuario_id: i32,
     pub quantidade_parcelas: i16,
     pub sinal: i16,
@@ -59,6 +62,7 @@ struct InfoCriar {
     entidade_id: i32,
     conta_id: i32,
     pessoa_id: i32,
+    cliente_fornecedor_id: Option<i32>,
     usuario_id: i32,
     quantidade_parcelas: i16,
     valor_cobrado: bigdecimal::BigDecimal,
@@ -144,7 +148,7 @@ fn salvar_duplicata_e_parcelas(
                         NovoProdutoValor {
                             usuario_id: info.usuario_id,
                             produto_id: info_produto.produto_id,
-                            cliente_fornecedor_id: Some(1), // TODO
+                            cliente_fornecedor_id: info.cliente_fornecedor_id,
                             valor: info_produto.valor_cobrado.clone(),
                             data: info.data_lancamento
                         }
@@ -262,6 +266,7 @@ impl Handler<CriarComNParcelas> for DbActor {
                 entidade_id: info.entidade_id,
                 conta_id: info.conta_id,
                 pessoa_id: info.pessoa_id,
+                cliente_fornecedor_id: None,
                 usuario_id: info.usuario_id,
                 quantidade_parcelas: info.quantidade_parcelas,
                 valor_cobrado: info.valor_cobrado,
@@ -292,11 +297,16 @@ impl Handler<CriarComNParcelasEMovimentacaoEstoque> for DbActor {
                 valor_cobrado += produto.valor_cobrado;
             }
 
+            let cliente_fornecedor = match_ok_return_err!(
+                crate::services::cliente_fornecedor::pegar(&mut t, info.cliente_fornecedor_id)
+            );
+
             let info_salvar = InfoCriar {
                 centro_custo_id: info.centro_custo_id,
                 entidade_id: info.entidade_id,
                 conta_id: info.conta_id,
-                pessoa_id: info.pessoa_id,
+                pessoa_id: cliente_fornecedor.pessoa_id,
+                cliente_fornecedor_id: Some(info.cliente_fornecedor_id),
                 usuario_id: info.usuario_id,
                 quantidade_parcelas: info.quantidade_parcelas,
                 valor_cobrado,

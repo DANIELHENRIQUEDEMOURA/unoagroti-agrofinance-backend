@@ -161,3 +161,14 @@ pub fn deletar_pelo_duplica_detalhe_ids(
         .filter(dsl::duplicata_detalhe_id.eq_any(duplica_detalhe_ids))
         .get_result::<EstoqueProduto>(conn)
 }
+
+pub fn tem_registro_no_estoque(
+    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+    estoque_id: i32,
+) -> bool {
+    diesel::dsl::select(diesel::dsl::exists(
+        dsl::estoque_produtos.filter(dsl::estoque_id.eq(estoque_id)),
+    ))
+    .get_result::<bool>(conn)
+    .unwrap_or(false)
+}

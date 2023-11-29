@@ -52,6 +52,7 @@ async fn main() -> std::io::Result<()> {
                     )
                     .build(),
             )
+            .service(api::pessoa::listar)
             .service(api::agencia::atualizar)
             .service(api::agencia::criar)
             .service(api::agencia::listar)
@@ -70,6 +71,7 @@ async fn main() -> std::io::Result<()> {
             .service(api::centro_custo::listar)
             .service(api::cliente_fornecedor::criar)
             .service(api::cliente_fornecedor::pegar)
+            .service(api::cliente_fornecedor::paginate)
             .service(api::cliente_fornecedor::listar)
             .service(api::conta::criar)
             .service(api::conta::pegar)
@@ -96,6 +98,7 @@ async fn main() -> std::io::Result<()> {
             .service(api::estoque::criar)
             .service(api::estoque::listar)
             .service(api::estoque::pegar)
+            .service(api::estoque::deletar)
             .service(api::estoque_movimentacao::paginate)
             .service(api::estoque_movimentacao::pegar)
             .service(api::estoque_movimentacao::criar)

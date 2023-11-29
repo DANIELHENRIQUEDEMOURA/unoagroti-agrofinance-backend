@@ -7,7 +7,6 @@ use diesel::{
 
 use crate::{
     db::schema::produtos::dsl,
-    db::schema::produto_valores::dsl as dsl_produto_valores,
     models::produto::{
         InfoProdutoMelhorEficienciaFE, InfoProdutoMelhorEficienciaTecnicaFinanceiraFE, NovoProduto,
         Produto,

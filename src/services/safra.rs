@@ -133,6 +133,17 @@ pub fn tem_safra_plantando_produto(
     .unwrap_or(false)
 }
 
+pub fn tem_registro_para_fazenda(
+    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+    fazenda_id: i32,
+) -> bool {
+    diesel::dsl::select(diesel::dsl::exists(
+        dsl::safras.filter(dsl::fazenda_id.eq(fazenda_id)),
+    ))
+    .get_result::<bool>(conn)
+    .unwrap_or(false)
+}
+
 pub fn listar_da_entidade(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
     entidade_id: i32,

@@ -37,7 +37,7 @@ pub struct SubInfoProdutoComprado {
 struct InfoNovaNParcelasMovimentacaoEstoque {
     centro_custo_id: i32,
     conta_id: i32,
-    pessoa_id: i32,
+    cliente_fornecedor_id: i32,
     quantidade_parcelas: i16,
     data_lancamento: chrono::NaiveDate,
     data_vencimento_primeira_parcela: chrono::NaiveDate,
@@ -148,7 +148,7 @@ async fn criar_com_movimentacao_estoque(
             centro_custo_id: info.centro_custo_id,
             entidade_id: crate::api::pegar_entidade_id_sessao(&session),
             conta_id: info.conta_id,
-            pessoa_id: info.pessoa_id,
+            cliente_fornecedor_id: info.cliente_fornecedor_id,
             data_lancamento: info.data_lancamento,
             data_vencimento_primeira_parcela: info.data_vencimento_primeira_parcela,
             usuario_id: crate::api::pegar_usuario_id_sessao(&session),

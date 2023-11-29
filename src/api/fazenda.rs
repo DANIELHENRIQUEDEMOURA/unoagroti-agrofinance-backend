@@ -73,10 +73,7 @@ async fn pegar(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
 async fn deletar(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
 
-    match db.send(FazendaDeletar { id: *id }).await {
-        Ok(Ok(fazenda)) => HttpResponse::Ok().json(fazenda),
-        _ => HttpResponse::InternalServerError().json("Something went wrong"),
-    }
+    crate::api_match_action_default!(db.send(FazendaDeletar { id: *id }).await)
 }
 
 // ResType: Vec<Fazenda>

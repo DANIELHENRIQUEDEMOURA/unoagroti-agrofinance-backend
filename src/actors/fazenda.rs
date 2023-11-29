@@ -1,4 +1,4 @@
-use crate::models::fazenda::{Fazenda, NovaFazenda};
+use crate::{models::fazenda::{Fazenda, NovaFazenda}, types::AgroResult};
 use actix::{Handler, Message};
 use diesel::prelude::*;
 
@@ -26,7 +26,7 @@ pub struct Atualizar {
 }
 
 #[derive(Message)]
-#[rtype(result = "QueryResult<Fazenda>")]
+#[rtype(result = "AgroResult<Fazenda>")]
 pub struct Deletar {
     pub id: i32,
 }
@@ -77,7 +77,7 @@ impl Handler<Atualizar> for DbActor {
 }
 
 impl Handler<Deletar> for DbActor {
-    type Result = QueryResult<Fazenda>;
+    type Result = AgroResult<Fazenda>;
 
     fn handle(&mut self, info: Deletar, _: &mut Self::Context) -> Self::Result {
         let mut conn = self.0.get().expect("Unable to get a connection");

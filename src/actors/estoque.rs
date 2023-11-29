@@ -1,4 +1,7 @@
-use crate::models::estoque::{Estoque, NovoEstoque};
+use crate::{
+    models::estoque::{Estoque, NovoEstoque},
+    types::AgroResult,
+};
 use actix::{Handler, Message};
 use diesel::prelude::*;
 
@@ -22,6 +25,12 @@ pub struct Pegar {
 pub struct Atualizar {
     pub id: i32,
     pub nome: String,
+}
+
+#[derive(Message)]
+#[rtype(result = "AgroResult<Estoque>")]
+pub struct Deletar {
+    pub id: i32,
 }
 
 #[derive(Message)]
@@ -66,6 +75,15 @@ impl Handler<Atualizar> for DbActor {
         estoque.nome = info.nome;
 
         crate::services::estoque::atualizar(&mut conn, estoque)
+    }
+}
+
+impl Handler<Deletar> for DbActor {
+    type Result = AgroResult<Estoque>;
+
+    fn handle(&mut self, info: Deletar, _: &mut Self::Context) -> Self::Result {
+        let mut conn = self.0.get().expect("Unable to get a connection");
+        crate::services::estoque::deletar(&mut conn, info.id)
     }
 }
 

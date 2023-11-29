@@ -5,8 +5,10 @@ use diesel::{
 };
 
 use crate::{
+    db::schema::pessoa_fisicas::dsl as dsl_pf,
+    db::schema::pessoa_juridicas::dsl as dsl_pj,
     db::schema::pessoas::dsl,
-    models::pessoa::{NovaPessoa, Pessoa},
+    models::pessoa::{NovaPessoa, Pessoa, PessoaFE},
 };
 
 pub fn criar(
@@ -53,4 +55,34 @@ pub fn listar(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
 ) -> QueryResult<Vec<Pessoa>> {
     dsl::pessoas.get_results::<Pessoa>(conn)
+}
+
+pub fn listar_com_filtro(
+    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+    id: Option<i32>,
+    filtro_nome: Option<String>,
+) -> QueryResult<Vec<PessoaFE>> {
+    let mut query = dsl::pessoas
+        .left_join(dsl_pf::pessoa_fisicas.on(dsl_pf::pessoa_id.eq(dsl::id)))
+        .left_join(dsl_pj::pessoa_juridicas.on(dsl_pj::pessoa_id.eq(dsl::id)))
+        .select((
+            dsl::id,
+            dsl::nome,
+            dsl_pf::cpf.nullable(),
+            dsl_pj::cnpj.nullable(),
+        ))
+        .into_boxed();
+
+    if let Some(ref filtro) = id {
+        query = query.filter(dsl::id.eq(filtro));
+    }
+
+    if let Some(ref filtro) = filtro_nome {
+        query = query.filter(dsl::nome.ilike(format!("%{}%", filtro)));
+    }
+
+    query
+        .order(dsl::nome)
+        .limit(20)
+        .get_results::<PessoaFE>(conn)
 }
