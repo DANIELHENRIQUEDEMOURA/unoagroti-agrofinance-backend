@@ -20,6 +20,7 @@ pub struct Pegar {
 #[rtype(result = "QueryResult<Vec<DuplicataParcelaFE>>")]
 pub struct Listar {
     pub entidade_id: i32,
+    pub sinal: i16,
 }
 
 #[derive(Message)]
@@ -50,7 +51,11 @@ impl Handler<Listar> for DbActor {
 
     fn handle(&mut self, info: Listar, _: &mut Self::Context) -> Self::Result {
         let mut conn = self.0.get().expect("Unable to get a connection");
-        crate::services::duplicata_parcela::listar_fe_da_entidade(&mut conn, info.entidade_id)
+        crate::services::duplicata_parcela::listar_fe_da_entidade(
+            &mut conn,
+            info.entidade_id,
+            info.sinal,
+        )
     }
 }
 

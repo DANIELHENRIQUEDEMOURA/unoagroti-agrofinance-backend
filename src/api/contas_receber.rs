@@ -115,6 +115,7 @@ async fn listar(session: Session, state: Data<AppState>) -> impl Responder {
     match db
         .send(DuplicataParcelaListar {
             entidade_id: crate::api::pegar_entidade_id_sessao(&session),
+            sinal: 1,
         })
         .await
     {

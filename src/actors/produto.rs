@@ -1,6 +1,6 @@
 use crate::{
     models::{
-        produto::{InfoProdutoMelhorEficienciaFE, NovoProduto, Produto},
+        produto::{InfoProdutoMelhorEficienciaFE, NovoProduto, Produto, ProdutoFE},
         tipo::TipoFE,
     },
     types::{AgroResult, PaginateResult},
@@ -20,7 +20,7 @@ pub struct Criar {
 }
 
 #[derive(Message)]
-#[rtype(result = "QueryResult<Produto>")]
+#[rtype(result = "QueryResult<ProdutoFE>")]
 pub struct Pegar {
     pub id: i32,
 }
@@ -68,12 +68,14 @@ pub struct ListarFiltros {
 #[rtype(result = "QueryResult<Vec<Produto>>")]
 pub struct ListarDoTipo {
     pub tipo: String,
+    pub filtros: ListarFiltros,
 }
 
 #[derive(Message)]
 #[rtype(result = "QueryResult<Vec<Produto>>")]
 pub struct ListarExcetoDoTipo {
     pub tipo: String,
+    pub filtros: ListarFiltros,
 }
 
 #[derive(Message)]
@@ -110,7 +112,7 @@ impl Handler<Criar> for DbActor {
 }
 
 impl Handler<Pegar> for DbActor {
-    type Result = QueryResult<Produto>;
+    type Result = QueryResult<ProdutoFE>;
 
     fn handle(&mut self, info: Pegar, _: &mut Self::Context) -> Self::Result {
         let mut conn = self.0.get().expect("Unable to get a connection");
@@ -180,7 +182,12 @@ impl Handler<ListarDoTipo> for DbActor {
         );
         let tipo = crate::match_ok_return_err!(tipo);
 
-        crate::services::produto::listar_do_tipo(&mut conn, tipo.id)
+        crate::services::produto::listar_do_tipo_com_filtros(
+            &mut conn,
+            tipo.id,
+            info.filtros.id,
+            info.filtros.nome,
+        )
     }
 }
 
@@ -196,7 +203,12 @@ impl Handler<ListarExcetoDoTipo> for DbActor {
         );
         let tipo = crate::match_ok_return_err!(tipo);
 
-        crate::services::produto::listar_exceto_do_tipo(&mut conn, tipo.id)
+        crate::services::produto::listar_exceto_do_tipo_com_filtro(
+            &mut conn,
+            tipo.id,
+            info.filtros.id,
+            info.filtros.nome,
+        )
     }
 }
 

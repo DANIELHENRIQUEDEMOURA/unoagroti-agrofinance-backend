@@ -63,7 +63,3 @@ pub fn remover_zero_esquerda(valor: String) -> String {
 
     result
 }
-
-diesel::sql_function! {
-    fn coalesce<T: diesel::sql_types::Foldable> (x: diesel::sql_types::Nullable<T>, y: T) -> T;
-}

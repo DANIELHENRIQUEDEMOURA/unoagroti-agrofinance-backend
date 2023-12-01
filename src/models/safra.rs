@@ -80,6 +80,6 @@ pub struct SafraFE {
     #[diesel(sql_type = Nullable<chrono::NaiveDate>)]
     pub data_colheita: Option<chrono::NaiveDate>,
 
-    #[diesel(sql_type = Nullable<Integer>)]
+    #[diesel(sql_type = Nullable<Numeric>)]
     pub peso_colhido: Option<bigdecimal::BigDecimal>,
 }

@@ -115,6 +115,7 @@ async fn main() -> std::io::Result<()> {
             .service(api::fazenda::deletar)
             .service(api::pratica_agricola::listar)
             .service(api::pratica_agricola::pegar)
+            .service(api::produto::listar_unidade_medidas)
             .service(api::produto::atualizar)
             .service(api::produto::criar)
             .service(api::produto::deletar)

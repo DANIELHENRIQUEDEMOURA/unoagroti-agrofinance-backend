@@ -76,7 +76,7 @@ impl Handler<Criar> for DbActor {
                 &mut t,
                 NovoCentroCusto {
                     entidade_id: info.entidade_id,
-                    nome: format!("Safra - {}", info.talhao),
+                    nome: format!("Safra - Talho#{}", info.talhao),
                     centro_custo_id: None,
                     descricao: None,
                 },
@@ -111,6 +111,17 @@ impl Handler<Atualizar> for DbActor {
         conn.transaction(|mut t| {
             let safra = crate::services::safra::pegar(&mut t, info.id);
             let mut safra = crate::match_ok_return_err!(safra);
+
+            let mut centro_custo = crate::match_ok_return_err!(
+                crate::services::centro_custo::pegar(&mut t, safra.centro_custo_id)
+            );
+
+            centro_custo.nome = format!("Safra - Talho#{}", info.talhao);
+
+            let _ = crate::match_ok_return_err!(crate::services::centro_custo::atualizar(
+                &mut t,
+                centro_custo
+            ));
 
             safra.entidade_id = info.entidade_id;
             safra.periodo_agricola_id = info.periodo_agricola_id;

@@ -6,10 +6,11 @@ use diesel::{
 };
 
 use crate::{
+    db::schema::tipos::dsl as dsl_tipos,
     db::schema::produtos::dsl,
     models::produto::{
         InfoProdutoMelhorEficienciaFE, InfoProdutoMelhorEficienciaTecnicaFinanceiraFE, NovoProduto,
-        Produto,
+        Produto, ProdutoFE,
     },
     types::{AgroError, AgroResult, PaginateResult, PaginateData}, match_ok_return_agro_err,
 };
@@ -26,10 +27,20 @@ pub fn criar(
 pub fn pegar(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
     id: i32,
-) -> QueryResult<Produto> {
+) -> QueryResult<ProdutoFE> {
     dsl::produtos
+        .inner_join(dsl_tipos::tipos.on(dsl_tipos::id.eq(dsl::unidade_medida_id)))
+        .select((
+            dsl::id,
+            dsl::tipo_id,
+            dsl::unidade_medida_id,
+            dsl_tipos::nome,  // unidade_medida_nome
+            dsl_tipos::chave,  // unidade_medida_chave
+            dsl::nome,
+            dsl::descricao,
+        ))
         .filter(dsl::id.eq(id))
-        .get_result::<Produto>(conn)
+        .get_result::<ProdutoFE>(conn)
 }
 
 pub fn atualizar(
@@ -151,6 +162,25 @@ pub fn listar_do_tipo(
         .get_results::<Produto>(conn)
 }
 
+pub fn listar_do_tipo_com_filtros(
+    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+    tipo_id: i32,
+    id: Option<i32>,
+    filtro_nome: Option<String>,
+) -> QueryResult<Vec<Produto>> {
+    let mut query = dsl::produtos.into_boxed();
+
+    if let Some(ref filtro) = id {
+        query = query.filter(dsl::id.eq(filtro));
+    }
+
+    if let Some(ref filtro) = filtro_nome {
+        query = query.filter(dsl::nome.ilike(format!("%{}%", filtro)));
+    }
+
+    query.filter(dsl::tipo_id.eq(tipo_id)).order(dsl::nome).limit(20).get_results::<Produto>(conn)
+}
+
 pub fn listar_exceto_do_tipo(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
     tipo_id: i32,
@@ -158,7 +188,29 @@ pub fn listar_exceto_do_tipo(
     dsl::produtos
         .filter(dsl::tipo_id.ne(tipo_id))
         .order(dsl::nome)
-        .limit(50)
+        .get_results::<Produto>(conn)
+}
+
+pub fn listar_exceto_do_tipo_com_filtro(
+    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+    tipo_id: i32,
+    id: Option<i32>,
+    filtro_nome: Option<String>,
+) -> QueryResult<Vec<Produto>> {
+    let mut query = dsl::produtos.into_boxed();
+
+    if let Some(ref filtro) = id {
+        query = query.filter(dsl::id.eq(filtro));
+    }
+
+    if let Some(ref filtro) = filtro_nome {
+        query = query.filter(dsl::nome.ilike(format!("%{}%", filtro)));
+    }
+
+    query
+        .filter(dsl::tipo_id.ne(tipo_id))
+        .order(dsl::nome)
+        .limit(20)
         .get_results::<Produto>(conn)
 }
 

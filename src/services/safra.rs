@@ -53,6 +53,10 @@ pub fn pegar_fe(
         join produtos p on p.id = s.produto_plantado_id
     */
 
+    diesel::sql_function! {
+        fn coalesce<T: diesel::sql_types::Foldable> (x: diesel::sql_types::Nullable<T>, y: T) -> T;
+    }
+
     let (periodo_agricola, sistema_manejo) = diesel::alias!(
         crate::db::schema::tipos as periodo_agricola,
         crate::db::schema::tipos as sistema_manejo

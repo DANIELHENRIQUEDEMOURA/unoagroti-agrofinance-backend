@@ -15,6 +15,7 @@ use crate::actors::produto::MelhorEficiencia as ProdutosMelhorEficiencia;
 use crate::actors::produto::Paginacao as ProdutosPaginacao;
 use crate::actors::produto::PaginacaoFiltros as ProdutosPaginacaoFiltros;
 use crate::actors::produto::Pegar as ProdutoPegar;
+use crate::actors::tipo::Listar as TipoListar;
 
 #[derive(Deserialize)]
 struct InfoNovo {
@@ -71,7 +72,7 @@ async fn criar(info: web::Json<InfoNovo>, state: Data<AppState>) -> impl Respond
     }
 }
 
-// ResType: Produto
+// ResType: ProdutoFE
 #[get("/produto/{id}")]
 async fn pegar(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
@@ -166,12 +167,19 @@ async fn listar_tipos(state: Data<AppState>) -> impl Responder {
 
 // ResType: Vec<Produto>
 #[get("/produtos/para-plantar")]
-async fn listar_para_plantar(state: Data<AppState>) -> impl Responder {
+async fn listar_para_plantar(
+    filtros: web::Query<FiltroListar>,
+    state: Data<AppState>,
+) -> impl Responder {
     let db = state.as_ref().db.clone();
 
     match db
         .send(ProdutoListarDoTipo {
             tipo: "SEMENTE".to_string(),
+            filtros: ListarFiltros {
+                id: filtros.id,
+                nome: filtros.nome.clone(),
+            },
         })
         .await
     {
@@ -182,12 +190,19 @@ async fn listar_para_plantar(state: Data<AppState>) -> impl Responder {
 
 // ResType: Vec<Produto>
 #[get("/produtos/utilizar-safra")]
-async fn listar_para_utilizar_safra(state: Data<AppState>) -> impl Responder {
+async fn listar_para_utilizar_safra(
+    filtros: web::Query<FiltroListar>,
+    state: Data<AppState>,
+) -> impl Responder {
     let db = state.as_ref().db.clone();
 
     match db
         .send(ProdutoListarExcetoDoTipo {
             tipo: "SEMENTE".to_string(),
+            filtros: ListarFiltros {
+                id: filtros.id,
+                nome: filtros.nome.clone(),
+            },
         })
         .await
     {
@@ -212,4 +227,20 @@ async fn pegar_melhor_eficiencia(
         })
         .await
     )
+}
+
+// ResType: Vec<Produto>
+#[get("/produto/unidade-medidas")]
+async fn listar_unidade_medidas(state: Data<AppState>) -> impl Responder {
+    let db = state.as_ref().db.clone();
+
+    match db
+        .send(TipoListar {
+            tipo: "UNIDADE_MEDIDA".to_string(),
+        })
+        .await
+    {
+        Ok(Ok(tipos)) => HttpResponse::Ok().json(tipos),
+        _ => HttpResponse::InternalServerError().json("Something went wrong"),
+    }
 }

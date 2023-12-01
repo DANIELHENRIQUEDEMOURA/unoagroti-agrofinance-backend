@@ -40,3 +40,14 @@ pub struct InfoProdutoMelhorEficienciaFE {
     pub custo_rec_tecnica: bigdecimal::BigDecimal,
     pub custo_defasadao: bool,
 }
+
+#[derive(Debug, Clone, Queryable, Serialize, Deserialize)]
+pub struct ProdutoFE {
+    pub id: i32,
+    pub tipo_id: i32,
+    pub unidade_medida_id: i32,
+    pub unidade_medida_nome: String,
+    pub unidade_medida_chave: Option<String>,
+    pub nome: String,
+    pub descricao: Option<String>,
+}

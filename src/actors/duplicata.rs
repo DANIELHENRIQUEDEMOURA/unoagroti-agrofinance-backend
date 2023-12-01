@@ -132,7 +132,7 @@ fn salvar_duplicata_e_parcelas(
                         duplicata_detalhe_id: Some(duplicata_detalhe.id),
                         estoque_id: info_produto.estoque_id,
                         produto_id: info_produto.produto_id,
-                        quantidade: info_produto.quantidade,
+                        quantidade: info_produto.quantidade.clone(),
                         data: info.data_lancamento,
                         // Contas a pagar (-1) o estoque aumenta (+1)
                         // Contas a receber (+1) o estoque diminiu (-1)
@@ -143,13 +143,21 @@ fn salvar_duplicata_e_parcelas(
 
                 // Se for uma contas a pagar, vamos marcar o valor no produto
                 if info.sinal == -1 {
+                    // A informação 'valor_cobrado' é o valor TOTAL e não por (L, KG)
+                    // Então vamos fazer uma regra de 3
+
+                    // info_produto.quantidade valor_cobrado  =  info_produto.valor_cobrado
+                    // 1                                      = X
+
+                    let valor_produto = (info_produto.valor_cobrado / info_produto.quantidade).round(2);
+
                     let _ = crate::match_ok_return_err!(crate::services::produto_valor::criar(
                         conn,
                         NovoProdutoValor {
                             usuario_id: info.usuario_id,
                             produto_id: info_produto.produto_id,
                             cliente_fornecedor_id: info.cliente_fornecedor_id,
-                            valor: info_produto.valor_cobrado.clone(),
+                            valor: valor_produto,
                             data: info.data_lancamento
                         }
                     ));

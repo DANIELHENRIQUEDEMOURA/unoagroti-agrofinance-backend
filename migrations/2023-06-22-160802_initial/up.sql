@@ -78,8 +78,6 @@ insert into tipos (tipo, nome, descricao, chave, ordem) values
 ('PRATICAS_AGRICOLAS', 'Adubação de Base', 'Fornece os nutrientes necessários para o desenvolvimento saudável das plantas desde o início', null, 3),
 ('PRATICAS_AGRICOLAS', 'Adubação de Cobertura', 'Complementa a nutrição das plantas ao longo do ciclo de cultivo', null, 4),
 ('PRATICAS_AGRICOLAS', 'Dessecação (Herbicida Pós Emergente)', 'Controla as ervas daninhas que já estão presentes na lavoura', null, 5),
-('PRATICAS_AGRICOLAS', 'Inseticida', 'Protege as culturas contra pragas que podem causar danos', null, 6),
-('PRATICAS_AGRICOLAS', 'Fungicida', 'Mantem as plantas saudáveis e evitar perdas na produção', null, 7),
 ('OPERACAO_FORMA_GERAR_NUMERACAO', 'Informado pelo usuário', null, 'USUARIO', null),
 ('OPERACAO_FORMA_GERAR_NUMERACAO', 'Sequencial', null, 'SEQUENCIAL', null),
 ('OPERACAO_FORMA_GERAR_NUMERACAO', 'Sequencial (por ano)', null, 'SEQUENCIAL_POR_ANO', null),

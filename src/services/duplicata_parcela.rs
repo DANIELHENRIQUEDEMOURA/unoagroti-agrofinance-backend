@@ -69,6 +69,7 @@ pub fn deletar(
 pub fn listar_fe_da_entidade(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
     entidade_id: i32,
+    sigla: i16,
 ) -> QueryResult<Vec<DuplicataParcelaFE>> {
     dsl::duplicata_parcelas
         .inner_join(
@@ -87,6 +88,7 @@ pub fn listar_fe_da_entidade(
             dsl::status,                     // status
         ))
         .filter(dsl_duplicatas::entidade_id.eq(entidade_id))
+        .filter(dsl_duplicatas::sinal.eq(sigla))
         .order_by((
             dsl::data_vencimento.desc(),
             dsl_duplicatas::data_lancamento.desc(),
