@@ -13,3 +13,10 @@ pub struct Entidade {
 pub struct NovaEntidade {
     pub pessoa_id: i32,
 }
+
+#[derive(Debug, Clone, Queryable, Serialize, Deserialize)]
+pub struct EntidadeFE {
+    pub id: i32,
+    pub pessoa_id: i32,
+    pub nome: String,
+}

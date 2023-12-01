@@ -42,7 +42,11 @@ struct InfoSalvarConfiguracao {
 
 // ResType: Usuario
 #[post("/usuario")]
-async fn criar(info: web::Json<InfoNovo>, state: Data<AppState>) -> impl Responder {
+async fn criar(
+    session: Session,
+    info: web::Json<InfoNovo>,
+    state: Data<AppState>,
+) -> impl Responder {
     let db = state.as_ref().db.clone();
 
     let nome = info.nome.clone();
@@ -52,6 +56,7 @@ async fn criar(info: web::Json<InfoNovo>, state: Data<AppState>) -> impl Respond
 
     match db
         .send(UsuarioCriar {
+            entidade_id: crate::api::pegar_entidade_id_sessao(&session),
             nome,
             login,
             senha,
@@ -129,10 +134,15 @@ async fn inativar(id: web::Path<i32>, state: Data<AppState>) -> impl Responder {
 
 // ResType: Vec<UsuarioFE>
 #[get("/usuarios")]
-async fn listar(state: Data<AppState>) -> impl Responder {
+async fn listar(session: Session, state: Data<AppState>) -> impl Responder {
     let db = state.as_ref().db.clone();
 
-    match db.send(UsuarioListar {}).await {
+    match db
+        .send(UsuarioListar {
+            entidade_id: crate::api::pegar_entidade_id_sessao(&session),
+        })
+        .await
+    {
         Ok(Ok(usuarios)) => HttpResponse::Ok().json(usuarios),
         _ => HttpResponse::InternalServerError().json("Something went wrong"),
     }

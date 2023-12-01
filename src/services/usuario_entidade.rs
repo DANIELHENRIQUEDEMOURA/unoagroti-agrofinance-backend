@@ -5,10 +5,11 @@ use diesel::{
 };
 
 use crate::{
-    db::schema::entidades::dsl as entidades_dsl,
+    db::schema::entidades::dsl as dsl_entidades,
+    db::schema::pessoas::dsl as dsl_pessoas,
     db::schema::usuario_entidades::dsl,
     models::{
-        entidade::Entidade,
+        entidade::{Entidade, EntidadeFE},
         usuario_entidade::{NovoUsuarioEntidade, UsuarioEntidade},
     },
 };
@@ -36,12 +37,18 @@ pub fn deletar(
 pub fn listar_entidades_do_usuario(
     conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
     usuario_id: i32,
-) -> QueryResult<Entidade> {
+) -> QueryResult<Vec<EntidadeFE>> {
     let usuario_entidades = dsl::usuario_entidades
         .select(dsl::entidade_id)
         .filter(dsl::usuario_id.eq(usuario_id));
 
-    entidades_dsl::entidades
-        .filter(entidades_dsl::id.eq_any(usuario_entidades))
-        .get_result::<Entidade>(conn)
+    dsl_entidades::entidades
+        .inner_join(dsl_pessoas::pessoas.on(dsl_pessoas::id.eq(dsl_entidades::pessoa_id)))
+        .filter(dsl_entidades::id.eq_any(usuario_entidades))
+        .select((
+            dsl_entidades::id,
+            dsl_entidades::pessoa_id,
+            dsl_pessoas::nome,
+        ))
+        .get_results::<EntidadeFE>(conn)
 }

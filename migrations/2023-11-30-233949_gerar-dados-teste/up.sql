@@ -12,7 +12,7 @@ from
 ;
 
 
-insert into fazendas (responsavel_id, nome) values (1, 'Fazendinha :)');
+insert into fazendas (responsavel_id, nome) values (2, 'Fazenda 1');
 insert into centro_custos (entidade_id, nome) values (1, 'Geral');
 
 

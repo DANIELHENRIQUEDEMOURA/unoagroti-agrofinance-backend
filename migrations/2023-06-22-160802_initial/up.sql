@@ -92,10 +92,7 @@ create table pessoas (
     criado_as timestamp without time zone not null
 );
 create trigger set_criado_as before insert on pessoas for each row execute procedure trigger_set_criado_as();
-
-insert into pessoas (nome) values
-('Lucas Tafarel'),
-('Gabriel Santin');
+insert into pessoas (nome) values ('Root'), ('Lucas'), ('Teste entidade 1'), ('Teste entidade 2'), ('Unochapecó');
 
 create table pessoa_fisicas (
     id serial not null primary key,
@@ -104,6 +101,7 @@ create table pessoa_fisicas (
     cpf varchar(11) not null unique
 );
 create trigger limpa_cpf before insert on pessoa_fisicas for each row execute procedure trigger_limpa_cpf();
+insert into pessoa_fisicas (pessoa_id, sobrenome, cpf) values (2, 'Tafarel', '8168847903');
 
 create table pessoa_juridicas (
     id serial not null primary key,
@@ -112,6 +110,7 @@ create table pessoa_juridicas (
     cnpj varchar(14) not null unique
 );
 create trigger limpa_cnpj before insert on pessoa_juridicas for each row execute procedure trigger_limpa_cnpj();
+insert into pessoa_juridicas (pessoa_id, razao_social, cnpj) values (5, 'Universidade Comunitária da Região de Chapecó', '82804642000108');
 
 create table telefones (
     id serial not null primary key,
@@ -135,7 +134,7 @@ create table entidades (
     id serial not null primary key,
     pessoa_id integer not null references pessoas(id)
 );
-insert into entidades (pessoa_id) values (1);
+insert into entidades (pessoa_id) values (3), (4);
 
 create table usuarios (
     id serial not null primary key,
@@ -150,8 +149,8 @@ create table usuarios (
 create trigger set_criado_as before insert on usuarios for each row execute procedure trigger_set_criado_as();
 
 insert into usuarios (pessoa_id, login, senha, ultima_mundaca_senha) values
-(1, 'lucas@tafarel.com.br', '$2b$12$KyKaNFWx4L7UAW95bqZPCuwSpaBxslgsfJMDjylQtJq0SaoDBRPb2', now()),
-(2, 'gabriel@santin.com.br', '$2b$12$KyKaNFWx4L7UAW95bqZPCuwSpaBxslgsfJMDjylQtJq0SaoDBRPb2', now());
+(1, 'root', '$2b$12$KyKaNFWx4L7UAW95bqZPCuwSpaBxslgsfJMDjylQtJq0SaoDBRPb2', now()),
+(2, 'lucas@tafarel.com.br', '$2b$12$KyKaNFWx4L7UAW95bqZPCuwSpaBxslgsfJMDjylQtJq0SaoDBRPb2', now());
 
 create table usuario_configuracoes (
     usuario_id integer not null references usuarios(id),
@@ -165,6 +164,7 @@ create table usuario_entidades (
     entidade_id integer not null references entidades(id),
     primary key (usuario_id, entidade_id)
 );
+insert into usuario_entidades (usuario_id, entidade_id) values (1, 1), (2, 2);
 
 -- Financeiro
 create table moedas (
@@ -528,7 +528,7 @@ create table cliente_fornecedores (
     inscricao_estadual varchar(20),
     inscricao_municipal varchar(20)
 );
-insert into cliente_fornecedores (pessoa_id) values (1);
+insert into cliente_fornecedores (pessoa_id) values (5);
 
 create table fazendas (
     id serial not null primary key,

@@ -13,6 +13,7 @@ use crate::models::usuario::UsuarioFE;
 use crate::{
     db::schema::pessoas::dsl as dsl_pessoa,
     db::schema::pessoas::table as tabela_pessoas,
+    db::schema::usuario_entidades::dsl as dsl_usuario_entidades,
     db::schema::usuarios::dsl,
     db::schema::usuarios::table as tabela_usuarios,
     models::usuario::{NovoUsuario, Usuario},
@@ -127,6 +128,18 @@ pub fn listar_com_pessoa(
         .get_results::<(Usuario, Pessoa)>(conn)
 }
 
+pub fn listar_com_pessoa_da_entidade(
+    conn: &mut PooledConnection<ConnectionManager<PgConnection>>,
+    entidade_id: i32,
+) -> QueryResult<Vec<(Usuario, Pessoa)>> {
+    tabela_usuarios
+        .inner_join(dsl_usuario_entidades::usuario_entidades)
+        .inner_join(tabela_pessoas)
+        .filter(dsl_usuario_entidades::entidade_id.eq(entidade_id))
+        .select((Usuario::as_select(), Pessoa::as_select()))
+        .get_results::<(Usuario, Pessoa)>(conn)
+}
+
 pub fn hash_senha(senha: String) -> String {
     bcrypt::hash(senha, bcrypt::DEFAULT_COST).unwrap()
 }
@@ -142,13 +155,26 @@ pub fn autenticar(
         Ok(usuario) => match bcrypt::verify(senha, &usuario.senha).unwrap() {
             true => {
                 let usuario_fe = pegar_fe(conn, usuario.id).unwrap();
+                let entidades = crate::services::usuario_entidade::listar_entidades_do_usuario(
+                    conn, usuario.id,
+                );
+                let entidades = match entidades {
+                    Ok(entidades) => entidades,
+                    Err(_) => return None,
+                };
+
+                if entidades.is_empty() {
+                    return None;
+                }
+
+                let entidade = entidades.first().unwrap();
 
                 Some(crate::types::SessaoUsuarioAutenticado {
                     usuario_id: usuario.id,
                     usuario_nome: usuario_fe.nome,
                     entidade_sessao: crate::types::SessaoEntidade {
-                        id: 1,
-                        nome: "Fazendo baba".to_string(),
+                        id: entidade.id,
+                        nome: entidade.nome.clone(),
                     },
                 })
             }

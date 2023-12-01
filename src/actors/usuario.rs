@@ -2,6 +2,7 @@ use crate::models::pessoa::NovaPessoa;
 use crate::models::telefone::{InfoNovoTelefone, NovoTelefone};
 use crate::models::usuario::{NovoUsuario, Usuario, UsuarioFE};
 use crate::models::usuario_configuracao::{NovaUsuarioConfiguracao, UsuarioConfiguracao};
+use crate::models::usuario_entidade::NovoUsuarioEntidade;
 use crate::services::usuario::{hash_senha, ErroSalvar};
 use actix::{Handler, Message};
 use diesel::prelude::*;
@@ -11,6 +12,7 @@ use super::db::DbActor;
 #[derive(Message)]
 #[rtype(result = "Result<Usuario, ErroSalvar>")]
 pub struct Criar {
+    pub entidade_id: i32,
     pub nome: String,
     pub login: String,
     pub senha: String,
@@ -41,7 +43,9 @@ pub struct Inativar {
 
 #[derive(Message)]
 #[rtype(result = "QueryResult<Vec<UsuarioFE>>")]
-pub struct Listar {}
+pub struct Listar {
+    pub entidade_id: i32,
+}
 
 #[derive(Message)]
 #[rtype(result = "QueryResult<UsuarioConfiguracao>")]
@@ -94,7 +98,7 @@ impl Handler<Criar> for DbActor {
                 None => {}
             };
 
-            crate::services::usuario::criar(
+            let usuario = crate::services::usuario::criar(
                 &mut t,
                 NovoUsuario {
                     pessoa_id: pessoa.id,
@@ -102,7 +106,23 @@ impl Handler<Criar> for DbActor {
                     senha: crate::services::usuario::hash_senha(info.senha),
                     ultima_mundaca_senha: chrono::offset::Utc::now().naive_utc(),
                 },
-            )
+            );
+            let usuario = crate::match_ok_return_err!(usuario);
+
+            let vinc_entidade = crate::services::usuario_entidade::criar(
+                &mut t,
+                NovoUsuarioEntidade {
+                    usuario_id: usuario.id,
+                    entidade_id: info.entidade_id,
+                },
+            );
+
+            let _ = match vinc_entidade {
+                Ok(vinc_entidade) => vinc_entidade,
+                Err(err) => return Err(ErroSalvar::OutroErro(err)),
+            };
+
+            Ok(usuario)
         })
     }
 }
@@ -181,10 +201,11 @@ impl Handler<Inativar> for DbActor {
 impl Handler<Listar> for DbActor {
     type Result = QueryResult<Vec<UsuarioFE>>;
 
-    fn handle(&mut self, _: Listar, _: &mut Self::Context) -> Self::Result {
+    fn handle(&mut self, info: Listar, _: &mut Self::Context) -> Self::Result {
         let mut conn = self.0.get().expect("Unable to get a connection");
 
-        let usuarios_com_pessoas = crate::services::usuario::listar_com_pessoa(&mut conn);
+        let usuarios_com_pessoas =
+            crate::services::usuario::listar_com_pessoa_da_entidade(&mut conn, info.entidade_id);
         match usuarios_com_pessoas {
             Ok(usuarios_com_pessoas) => {
                 let mut usuarios_fe: Vec<UsuarioFE> = vec![];
