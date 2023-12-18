@@ -16,7 +16,7 @@ pub struct Criar {
     pub entidade_id: i32,
     pub produto_plantado_id: i32,
     pub talhao: String,
-    pub area_he: bigdecimal::BigDecimal,
+    pub area_ha: bigdecimal::BigDecimal,
     pub data_plantio: Option<chrono::NaiveDate>,
     pub data_colheita: Option<chrono::NaiveDate>,
 }
@@ -31,7 +31,7 @@ pub struct Atualizar {
     pub entidade_id: i32,
     pub produto_plantado_id: i32,
     pub talhao: String,
-    pub area_he: bigdecimal::BigDecimal,
+    pub area_ha: bigdecimal::BigDecimal,
     pub data_plantio: Option<chrono::NaiveDate>,
     pub data_colheita: Option<chrono::NaiveDate>,
 }
@@ -93,7 +93,7 @@ impl Handler<Criar> for DbActor {
                     centro_custo_id: centro_custo.id,
                     produto_plantado_id: info.produto_plantado_id,
                     talhao: info.talhao,
-                    area_he: info.area_he,
+                    area_ha: info.area_ha,
                     data_plantio: info.data_plantio,
                     data_colheita: info.data_colheita,
                 },
@@ -129,7 +129,7 @@ impl Handler<Atualizar> for DbActor {
             safra.sistema_manejo_id = info.sistema_manejo_id;
             safra.produto_plantado_id = info.produto_plantado_id;
             safra.talhao = info.talhao;
-            safra.area_he = info.area_he;
+            safra.area_ha = info.area_ha;
             safra.data_plantio = info.data_plantio;
             safra.data_colheita = info.data_colheita;
 

@@ -25,7 +25,7 @@ struct InfoNova {
     produto_plantado_id: i32,
     sistema_manejo_id: i32,
     talhao: String,
-    area_he: bigdecimal::BigDecimal,
+    area_ha: bigdecimal::BigDecimal,
     data_plantio: Option<chrono::NaiveDate>,
     data_colheita: Option<chrono::NaiveDate>,
 }
@@ -38,7 +38,7 @@ struct InfoAtualizar {
     produto_plantado_id: i32,
     sistema_manejo_id: i32,
     talhao: String,
-    area_he: bigdecimal::BigDecimal,
+    area_ha: bigdecimal::BigDecimal,
     data_plantio: Option<chrono::NaiveDate>,
     data_colheita: Option<chrono::NaiveDate>,
 }
@@ -104,7 +104,7 @@ async fn criar(
             produto_plantado_id: info.produto_plantado_id,
             sistema_manejo_id: info.sistema_manejo_id,
             talhao: info.talhao.clone(),
-            area_he: info.area_he.clone(),
+            area_ha: info.area_ha.clone(),
             data_plantio: info.data_plantio,
             data_colheita: info.data_colheita,
         })
@@ -134,7 +134,7 @@ async fn atualizar(
             produto_plantado_id: info.produto_plantado_id,
             sistema_manejo_id: info.sistema_manejo_id,
             talhao: info.talhao.clone(),
-            area_he: info.area_he.clone(),
+            area_ha: info.area_ha.clone(),
             data_plantio: info.data_plantio,
             data_colheita: info.data_colheita,
         })

@@ -25,7 +25,7 @@ pub struct InfoProdutoMelhorEficienciaTecnicaFinanceiraFE {
     #[diesel(sql_type = Numeric)]
     pub peso_colhido: bigdecimal::BigDecimal,
     #[diesel(sql_type = Numeric)]
-    pub quantidade_por_he: bigdecimal::BigDecimal,
+    pub quantidade_por_ha: bigdecimal::BigDecimal,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

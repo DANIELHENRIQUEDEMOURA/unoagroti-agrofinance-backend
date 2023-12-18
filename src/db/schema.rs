@@ -287,7 +287,7 @@ diesel::table! {
         produto_plantado_id -> Int4,
         #[max_length = 50]
         talhao -> Varchar,
-        area_he -> Numeric,
+        area_ha -> Numeric,
         data_plantio -> Nullable<Date>,
         data_colheita -> Nullable<Date>,
         peso_colhido -> Nullable<Numeric>,

@@ -1,0 +1,1 @@
+alter table safras rename column area_he to area_ha;

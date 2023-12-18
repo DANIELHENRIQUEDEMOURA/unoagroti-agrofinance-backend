@@ -227,7 +227,7 @@ pub fn melhor_eficiencia(
     let base_sql = format!(
         "select
             s.peso_colhido,
-            round(sum(ep.quantidade) / s.area_he, 2) as quantidade_por_he
+            round(sum(ep.quantidade) / s.area_ha, 2) as quantidade_por_ha
         from
             safras s
             join safra_uso_produtos sup on sup.safra_id = s.id
@@ -242,7 +242,7 @@ pub fn melhor_eficiencia(
         pratica_agricola_id, produto_plantado_id, produto_usar_id
     );
 
-    let info_eficiencia = diesel::sql_query(format!("{} sum(ep.quantidade) / s.area_he", base_sql))
+    let info_eficiencia = diesel::sql_query(format!("{} sum(ep.quantidade) / s.area_ha", base_sql))
         .load::<InfoProdutoMelhorEficienciaTecnicaFinanceiraFE>(conn);
 
     let info_eficiencia = match info_eficiencia {
@@ -278,7 +278,7 @@ pub fn melhor_eficiencia(
         }
     };
 
-    let melhor_financeira = diesel::sql_query(format!("{} s.peso_colhido / (sum(ep.quantidade) / s.area_he) desc limit 1", base_sql))
+    let melhor_financeira = diesel::sql_query(format!("{} s.peso_colhido / (sum(ep.quantidade) / s.area_ha) desc limit 1", base_sql))
     .load::<InfoProdutoMelhorEficienciaTecnicaFinanceiraFE>(conn);
 
     let melhor_financeira = match melhor_financeira {
@@ -306,12 +306,12 @@ pub fn melhor_eficiencia(
     match valor_mais_recente {
         Some(valor_mais_recente) => {
             if let Some(media_ultimos_30_dias) = valor_mais_recente.media_ultimos_30_dias {
-                custo_rec_financeira = media_ultimos_30_dias.clone() * melhor_financeira.quantidade_por_he.clone();
-                custo_rec_tecnica = media_ultimos_30_dias * melhor_tecnica.quantidade_por_he.clone();
+                custo_rec_financeira = media_ultimos_30_dias.clone() * melhor_financeira.quantidade_por_ha.clone();
+                custo_rec_tecnica = media_ultimos_30_dias * melhor_tecnica.quantidade_por_ha.clone();
                 custo_defasadao = false;
             } else if let Some(ultimo_valor) = valor_mais_recente.ultimo_valor {
-                custo_rec_financeira = ultimo_valor.clone() * melhor_financeira.quantidade_por_he.clone();
-                custo_rec_tecnica = ultimo_valor * melhor_tecnica.quantidade_por_he.clone();
+                custo_rec_financeira = ultimo_valor.clone() * melhor_financeira.quantidade_por_ha.clone();
+                custo_rec_tecnica = ultimo_valor * melhor_tecnica.quantidade_por_ha.clone();
             }
         },
         None => {},
@@ -322,8 +322,8 @@ pub fn melhor_eficiencia(
         produto_plantado_id,
         produto_usar_id,
         info_eficiencia,
-        quantidade_rec_financeira: melhor_financeira.quantidade_por_he,
-        quantidade_rec_tecnica: melhor_tecnica.quantidade_por_he,
+        quantidade_rec_financeira: melhor_financeira.quantidade_por_ha,
+        quantidade_rec_tecnica: melhor_tecnica.quantidade_por_ha,
         custo_rec_financeira: custo_rec_financeira.round(2), 
         custo_rec_tecnica: custo_rec_tecnica.round(2), 
         custo_defasadao, 
