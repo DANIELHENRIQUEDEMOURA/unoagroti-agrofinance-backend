@@ -1,0 +1,25 @@
+[package]
+name = "agro-finance-api"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "agro-finance-api"
+path = "src/main.rs"
+
+[dependencies]
+actix = "0.13.0"  # Server
+actix-web = "4.3.1"  # Web Server
+actix-cors = "0.6.4"  # Web Server CORS
+actix-session = { version = "0.7.2", features = ["redis-rs-session"] }  # Session to actix web
+actix-files = "0.6.2"  # Serve static files with actix web
+serde = { version = "1.0.159", features = ["derive"]}  # Serializing and Deserializing data structures
+chrono = { version = "0.4.24", features = ["serde"] }  # Deal with datetime
+diesel = { version = "2.1.1", features = ["r2d2", "postgres", "chrono", "numeric"] }  # ORM and database manager
+dotenv = "0.15.0"  # Work with env vars
+bcrypt = "0.14.0"  # Save passwords
+futures = "0.3.28"  # Middleware do actix
+bigdecimal = { version = "0.4.1", features = ["serde"] }  # Numeric do postgres
+actix-web-pagination = { path = "./libs/actix-web-pagination" }
+actix-web-filter = { path = "./libs/actix-web-filter" }
+cpf_cnpj = { path = "./libs/cpf_cnpj" }

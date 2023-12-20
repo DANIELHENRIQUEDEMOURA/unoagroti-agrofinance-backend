@@ -1,0 +1,38 @@
+version: '3'
+
+services:
+  postgres:
+    image: postgres:15.1
+    container_name: agro-postgres-container
+    volumes:
+      - agro-postgres-volume:/var/lib/postgresql/data
+    restart: always
+    environment:
+      - POSTGRES_PASSWORD=postgres
+
+  redis:
+    image: redis:7.0.12
+    container_name: agro-redis-container
+    restart: always
+
+  api:
+    image: agro-api-image:latest
+    container_name: agro-api-container
+    restart: always
+    command: sh -c "diesel setup && diesel migration run && agro-finance-api"
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_CONNECTION_STRING: ${REDIS_CONNECTION_STRING}
+      REGIS_SECRET_KEY: ${REGIS_SECRET_KEY}
+    depends_on:
+      - postgres
+      - redis
+
+volumes:
+  agro-postgres-volume:
+    external: true
+
+networks:
+  default:
+    name: agro-network
+    external: true
